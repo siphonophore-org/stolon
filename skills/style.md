@@ -301,7 +301,7 @@ Icons come from the Material Icons font that Jellyfin's dashboard loads, drawn t
 ## Dialogs and Sidecars
 
 * **A dialog is for an alert or a confirmation, nothing else.** It comes in two fixed sizes and never scrolls. Compact is a title, a description, and buttons. Full is a title, a subtitle, a context the page feeds in, such as a poster and the name of what is deleted, and buttons. A dialog has no close button.
-* **Everything else is a sidecar.** Inputs, a record editor, a picker, and the details of a selected item slide in from the trailing edge. Its header, the title and the close button, and its shelf of buttons stay pinned while the body scrolls. The shelf is hidden with no buttons, and its usual buttons are Delete at the start and Cancel and Save at the end. On a phone it fills the screen.
+* **Everything else is a sidecar.** Inputs, a record editor, a picker, and the details of a selected item slide in from the trailing edge. Its header, the title and the close button, and its shelf of buttons stay pinned while the body scrolls. The shelf is hidden with no buttons, and its usual buttons are Delete at the start and Cancel and Save at the end. The order never changes as the width shrinks. On a phone it fills the screen.
 * **Content that might scroll goes in a sidecar.** If a dialog's text or context could ever outgrow it, it is a sidecar.
 * **A title names the action and what it acts on,** such as "Remove Den" or "Delete Charade". The description says what follows from it. Never repeat the title as a question, such as "Remove server" over "Remove this server?".
 
@@ -312,6 +312,7 @@ Icons come from the Material Icons font that Jellyfin's dashboard loads, drawn t
 * **A label that names a row is a template,** such as "Remove {value}".
 * **A floating panel closes on Escape and on an outside click,** and Escape returns focus to the control that opened it. It never clips inside a scrolling parent, flips above near the bottom, and stays on screen.
 * **A selection can be cleared the way it was made.** A second click on the selected row, country, or pill clears it.
+* **A page draws once, whole.** A config page's load or a sub-tab's render that returns a promise is covered by one spinner until every request it started has settled, through `coverUntilSettled`. A status page in the web client shell stays unseen while the browser holds a sign-in, until the signed in bar is drawn.
 * **Motion respects the user.** Skeletons stop pulsing and spinners slow under `prefers-reduced-motion: reduce`.
 * **States are `stolon-` modifiers or attributes,** never a class per state. The `[hidden]` attribute always hides.
 * **No inline style in what a component builds,** except a custom property a token reads, such as a custom color.
@@ -324,6 +325,7 @@ Icons come from the Material Icons font that Jellyfin's dashboard loads, drawn t
 * **Two window breakpoints, never a new one.** `max-width: 768px` is tablet and below, and `max-width: 600px` is a phone, where a filter panel opens as a sidecar and wide grids stack. A new rule uses one of these two.
 * **A page uses the whole width.** Stolon lifts Jellyfin's 54em cap on a form, so lists, tables, card grids, and the tool shell run to the end of the page with no gap after them. A lone field stops at `--stolon-field-max` so it stays easy to read.
 * **A component's own layout follows its own width,** measured with `fitWidth` in `lib/fit.ts`, never the window. It turns compact when its contents no longer fit side by side, worked out from what it holds, such as a repeater's fields or a table's number columns, or at 480px for a two-part layout such as a QR code beside its buttons.
+* **A toolbar follows its own width with a container query,** so it is right on the first frame. The Filtered List toolbar keeps search, filters, and its action on one row while they fit, turns the action into its icon, then wraps the search to its own row, keeping the last filter beside the action.
 * **A ResizeObserver does not run in a background tab.** A component also measures once on the next tick after it is built, so it starts in the right layout.
 * A dialog or sidecar on a touch screen never focuses a text field automatically.
 
