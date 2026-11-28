@@ -345,6 +345,8 @@ export function startWebClientShell(options?: WebClientShellOptions): Promise<We
     }
 
     root.classList.add('layout-' + webClientLayout());
+    // Shows the page, which the template holds unseen while this browser has a sign-in, once the shell is drawn.
+    function reveal(): void { root.classList.remove('stolon-shell-waiting'); }
     var signedOut = body.classList.contains(SIGNED_OUT);
     // A status page starts signed out and follows the viewer's sign-in when this browser has one.
     var follow = opts.follow !== false && body.getAttribute('data-stolon-session') === 'follow';
@@ -355,6 +357,7 @@ export function startWebClientShell(options?: WebClientShellOptions): Promise<We
     function stop(): void {
         if (stopped) return;
         stopped = true;
+        reveal();
         cleanups.splice(0).forEach(function (fn) { fn(); });
         toast.destroy();
     }
@@ -531,6 +534,7 @@ export function startWebClientShell(options?: WebClientShellOptions): Promise<We
                 var libraries = ((views && views.Items) || []).map(function (v) { return { href: 'web/' + webLibraryRoute(v), icon: webLibraryIcon(v), name: v.Name || '' }; });
                 entries = links.concat(libraries);
                 renderNav();
+                reveal();
                 var drawerNav = element('.stolon-shell-drawer-nav');
                 if (drawerNav) {
                     drawerNav.innerHTML = webDrawerList(webDrawerItem('web/#/home?tab=1', svgOf('Favorite'), stolonText('Favorites')))
@@ -570,7 +574,7 @@ export function startWebClientShell(options?: WebClientShellOptions): Promise<We
     function followSession(shell: WebClientShellSession): void {
         var tokens = storedTokens(serverId);
         function tryToken(index: number): void {
-            if (stopped || index >= tokens.length) return;
+            if (stopped || index >= tokens.length) { reveal(); return; }
             fetch('Users/Me', { headers: { Authorization: 'MediaBrowser Token="' + tokens[index] + '"', Accept: 'application/json' } })
                 .then(function (r) { return r.ok ? r.json() : null; })
                 .then(function (user: UserPageUser | null) {
@@ -581,16 +585,17 @@ export function startWebClientShell(options?: WebClientShellOptions): Promise<We
                     applyWebClientLook({ userId: user.Id });
                     fillViewer(shell, user);
                 })
-                .catch(function () { return null; });
+                .catch(function () { reveal(); return null; });
         }
         tryToken(0);
     }
 
     started = startUserPage(opts).then(function (session) {
-        if (!session || stopped) return null;
+        if (!session || stopped) { reveal(); return null; }
         var user = session.user;
         var shell: WebClientShellSession = Object.assign({}, session, { toast: toast, destroy: stop });
         if (!user && follow) followSession(shell);
+        else if (!user || signedOut) reveal();
         if (!user || signedOut) return shell;
         fillViewer(session, user);
         return shell;

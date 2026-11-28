@@ -64,7 +64,7 @@ The access rules are `HostedPage`'s, checked by the same page script as the [Use
 
 ### Handing the Page Over
 
-A status page follows the viewer's sign-in, so its shell keeps fetching, the libraries, `config.json`, and the theme, and adds stylesheets to the page as answers land. A page that writes another page into its document, such as a loading page that fetched the page it stands in for, stops the shell first.
+A status page follows the viewer's sign-in, so its shell keeps fetching, the libraries, `config.json`, and the theme, and adds stylesheets to the page as answers land. While this browser holds a sign-in, the page stays unseen until the signed in bar, its libraries, and the screen are drawn, then fades in whole, so a signed in viewer never sees the signed out frame first. It shows anyway after 2.5 seconds. A page that writes another page into its document, such as a loading page that fetched the page it stands in for, stops the shell first.
 
 ```js
 const base = await import('./web/configurationpage?name=myplugin_stolon.js');

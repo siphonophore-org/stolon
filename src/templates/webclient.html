@@ -30,6 +30,12 @@
         var user = server && typeof server.UserId === 'string' ? server.UserId : null;
         var picked = (user && localStorage.getItem(user + '-appTheme')) || localStorage.getItem('appTheme');
         if (picked && /^[A-Za-z0-9_-]{1,64}$/.test(picked)) theme = picked;
+        // A viewer signed in on this browser sees the page once its signed in shell is drawn, not the signed out one first.
+        // The page script shows it, and it shows anyway after a moment.
+        if (user) {
+            document.documentElement.classList.add('stolon-shell-waiting');
+            setTimeout(function () { document.documentElement.classList.remove('stolon-shell-waiting'); }, 2500);
+        }
     } catch (e) {
         theme = 'dark';
     }

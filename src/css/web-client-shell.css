@@ -360,3 +360,8 @@
     .stolon-shell-menu,
     .stolon-shell-drawer { transition: none; }
 }
+
+/* A page held unseen while the shell draws the signed in viewer's bar, menus, and screen, so it appears once, whole, and fades in */
+/* Example: <html class="stolon-shell-waiting"><body class="stolon-shell"></body></html> */
+body.stolon-shell { transition: opacity 0.15s ease-out; }
+html.stolon-shell-waiting > body.stolon-shell { opacity: 0; }
