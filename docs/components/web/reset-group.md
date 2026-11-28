@@ -100,7 +100,7 @@ Builds a stolon-reset-group holding reset rows, in order.
 | `stolon-reset-group` | Container for a stack of reset or action rows |
 | `stolon-reset-row` | Row pairing an action description with its button |
 | `stolon-reset-row-nuclear` | Row with a faint red tint for an action that loses data, with a narrow gap between two such rows |
-| `stolon-reset-info` | Column that holds the description beside an action button |
+| `stolon-reset-info` | Column that holds the description beside an action button. Long text, such as a path, wraps inside it |
 
 <!-- reference:end -->
 
