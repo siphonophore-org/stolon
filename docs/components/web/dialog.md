@@ -73,7 +73,7 @@ Classes: `stolon-dialog`, `stolon-dialog-content`, with the size modifiers `stol
 * The panel never scrolls. What does not fit is cut off, so content that might not fit belongs in a sidecar.
 * A dialog has no close button. Escape and a backdrop `mousedown` dismiss it, asking `beforeClose` first, and `dismissable: false` turns both off.
 * `ariaLabel` names a dialog with no `title`. Without it the name is the description or subtitle, else "Dialog".
-* `buttons` is `[{ text, icon, className, value, action(close, dismiss, button) }]`. `icon` is a Material icon name drawn before the text. Without `action` a button closes with its `value`. `dismiss` closes the way Escape does, asking `beforeClose`. The buttons share the row equally and wrap on a phone, with a destructive one last.
+* `buttons` is `[{ text, icon, className, value, action(close, dismiss, button) }]`. `icon` is a Material icon name drawn before the text. Without `action` a button closes with its `value`. `dismiss` closes the way Escape does, asking `beforeClose`. The buttons share the row equally and wrap on a phone, keeping their order.
 * Focus on open goes to `autofocus`, else the first field in the context, else a button that is not destructive, else the panel. A `stolon-button stolon-destructive` button is never focused automatically.
 * Tab and Shift+Tab cycle inside the panel. Only the top dialog or sidecar answers Escape. The page behind does not scroll while a dialog is open.
 * On close, focus returns to the control that opened it, else `returnFocus`, else the first heading of the config page. A dialog or sidecar still open underneath takes focus back.

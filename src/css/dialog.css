@@ -34,10 +34,6 @@
 /* Example: <div class="stolon-dialog-content stolon-full"></div> */
 .stolon-dialog-content.stolon-full { max-width: 560px; }
 
-@media (max-width: 600px) {
-    /* On a narrow screen a destructive button goes last when the buttons wrap, rather than alone on the first line. */
-    .stolon-modal-button-row .stolon-modal-button.stolon-button.stolon-destructive { order: 1; }
-}
 
 /* The close button in a sidecar's header */
 /* Example: <button type="button" class="stolon-row-btn stolon-dialog-close" title="Close" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button> */

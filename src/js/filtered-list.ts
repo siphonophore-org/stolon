@@ -159,7 +159,8 @@ interface FilterRow {
 // Builds a Stolon button for an action, with its icon beside its label.
 function actionButton(spec: { id: string; label: string; icon?: string; variant?: string }, size: string): HTMLButtonElement {
     var variant = spec.variant === 'primary' || spec.variant === 'destructive' ? spec.variant : 'secondary';
-    var btn = make('button', 'raised stolon-button stolon-' + variant + ' stolon-' + size + ' stolon-filtered-action', { type: 'button', 'data-action': spec.id });
+    // The label names the button for a screen reader too, since a narrow toolbar shows its icon alone.
+    var btn = make('button', 'raised stolon-button stolon-' + variant + ' stolon-' + size + ' stolon-filtered-action', { type: 'button', 'data-action': spec.id, 'aria-label': spec.label, title: spec.label });
     if (spec.icon) btn.appendChild(icon(spec.icon));
     btn.appendChild(make('span', '', null, spec.label));
     return btn;

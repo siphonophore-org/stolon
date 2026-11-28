@@ -119,6 +119,14 @@
     margin-top: 0 !important;
     margin-bottom: 0 !important;
 }
+/* An empty block, such as a status line with nothing to say or a box a script fills later, takes no room, so it never doubles the gap around it */
+/* Example: <div class="stolon-stack"><div class="fieldDescription">Help</div><div id="notices"></div><div class="stolon-cards"></div></div> */
+.stolon-stack > div:empty,
+.stolon-stack > span:empty,
+.stolon-flow > div:empty,
+.stolon-flow > span:empty {
+    display: none;
+}
 /* Field containers, descriptions, and kit blocks carry their own margins on a config page and in a dialog, so the column takes those over too */
 .pluginConfigurationPage .stolon-stack > [class],
 .pluginConfigurationPage .stolon-flow > [class],

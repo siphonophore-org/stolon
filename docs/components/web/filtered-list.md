@@ -80,6 +80,7 @@ setInterval(function () { load().then(function (rows) { queue.setItems(rows); })
 * `setItems`, and a server reload, keep the scroll position, the selection, and focus, and draw again only the items whose `rowKey` is new or whose content changed, so a poll every few seconds does not jump.
 * `limit` caps the items shown, and while more match the summary shows `limitText`, even with `summary: false`.
 * `actions` are field height buttons beside the search, each shown only while its `visible(state)` says so.
+* The toolbar keeps to one line as long as it can. A button with an icon drops its label when the toolbar is too narrow for it, showing the icon alone with the label read to a screen reader, and only then does the search take a line of its own, with the selects and the button sharing the next.
 * `onReload()` draws a reload [Row Button](row-button.md) at the end of the bar with the select all, so it needs `selectable: 'multiple'`. Its icon turns until the promise `onReload` returns settles, failed or not. `reloadText` replaces its title, "Reload".
 * The empty sentence is "Nothing matches." unless `emptyText` replaces it.
 * With `fetch`, `immediate: false` waits for the first `query` or `reload`, and `loadOnScroll: false` stops the end of the list from loading the next page.

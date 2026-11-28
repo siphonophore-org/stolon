@@ -114,7 +114,7 @@
 .stolon-sidecar-shelf .stolon-modal-button.stolon-button.stolon-destructive + .stolon-modal-button:not(.stolon-destructive) { margin-inline-start: auto; }
 @media (max-width: 600px) {
     .stolon-sidecar-shelf { flex-wrap: wrap; row-gap: var(--stolon-gap-narrow); }
+    /* On a phone the buttons share the width, and keep their order: the destructive ones lead, as on a wide screen */
     .stolon-sidecar-shelf .stolon-modal-button { flex: 1 1 auto; }
-    .stolon-sidecar-shelf .stolon-modal-button.stolon-button.stolon-destructive { order: 1; }
     .stolon-sidecar-shelf .stolon-modal-button.stolon-button.stolon-destructive + .stolon-modal-button:not(.stolon-destructive) { margin-inline-start: 0; }
 }

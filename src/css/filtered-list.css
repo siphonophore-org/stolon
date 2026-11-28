@@ -52,10 +52,28 @@
 /* Example: <div class="stolon-filtered-toolbar"><div class="stolon-search"></div><button class="raised stolon-button stolon-primary">Add</button></div> */
 .stolon-filtered-toolbar > .stolon-button,
 .stolon-filtered-toolbar > .emby-button { margin-top: 0 !important; margin-bottom: 0 !important; }
-/* With three selects or more, a toolbar too narrow for them all beside the search gives the search the first line and the selects the next, so no select wraps alone */
-/* Example: <div class="stolon-filtered-toolbar"><div class="stolon-search"></div><select class="stolon-filtered-select"></select><select class="stolon-filtered-select"></select><select class="stolon-filtered-select"></select></div> */
-.stolon-filtered-toolbar:has(> .stolon-filtered-select ~ .stolon-filtered-select ~ .stolon-filtered-select) { container-type: inline-size; }
-@container (max-width: 680px) {
+/* A toolbar keeps to one line as long as it can. A button in it drops its label first and shows its icon alone, at a
+   width that depends on how many selects come before it. Only when that is not enough does the search take the first
+   line, and the selects and the button share the next, so the last select and the button always stay together */
+/* Example: <div class="stolon-filtered-toolbar"><div class="stolon-search"></div><select class="stolon-filtered-select"></select><button class="raised stolon-button stolon-primary" aria-label="Add"><span class="material-icons">add</span><span>Add</span></button></div> */
+.stolon-filtered-toolbar { container-type: inline-size; }
+.stolon-filtered-toolbar > .stolon-button { flex: none; }
+@container (max-width: 520px) {
+    .stolon-filtered-toolbar > .stolon-button:has(> .material-icons) > :not(.material-icons) { display: none; }
+}
+@container (max-width: 670px) {
+    .stolon-filtered-toolbar > .stolon-filtered-select ~ .stolon-filtered-select ~ .stolon-button:has(> .material-icons) > :not(.material-icons) { display: none; }
+}
+@container (max-width: 820px) {
+    .stolon-filtered-toolbar > .stolon-filtered-select ~ .stolon-filtered-select ~ .stolon-filtered-select ~ .stolon-button:has(> .material-icons) > :not(.material-icons) { display: none; }
+}
+@container (max-width: 420px) {
+    .stolon-filtered-toolbar:has(> .stolon-filtered-select) > .stolon-search { flex-basis: 100%; }
+}
+@container (max-width: 570px) {
+    .stolon-filtered-toolbar > .stolon-search:has(~ .stolon-filtered-select ~ .stolon-filtered-select) { flex-basis: 100%; }
+}
+@container (max-width: 720px) {
     .stolon-filtered-toolbar > .stolon-search:has(~ .stolon-filtered-select ~ .stolon-filtered-select ~ .stolon-filtered-select) { flex-basis: 100%; }
 }
 
