@@ -156,13 +156,20 @@ public static class StatusPage
     }
 
     /// <summary>
-    /// Writes the line that says the page goes back to Jellyfin, and the refresh that takes it there a few seconds later.
+    /// Writes the line that counts down to going back to Jellyfin, and the refresh that takes it there five seconds later.
     /// </summary>
     /// <param name="language">The language of the line.</param>
     /// <returns>The markup.</returns>
     internal static string ReturningHome(string? language)
-        => "<p class=\"stolon-screen-text secondaryText stolon-returning\">" + WebUtility.HtmlEncode(Say("Stolon.ReturningHome", "Going back to Jellyfin in a few seconds.", language)) + "</p>"
-            + "<meta http-equiv=\"refresh\" content=\"5;url=web/\" />";
+    {
+        var one = Say("Stolon.ReturningHomeOne", "Going back to Jellyfin in {0} second.", language);
+        var many = Say("Stolon.ReturningHomeMany", "Going back to Jellyfin in {0} seconds.", language);
+        // The line counts down each second, and the refresh goes home even where the script cannot run.
+        return "<p class=\"stolon-screen-text secondaryText stolon-returning\" role=\"status\" data-one=\"" + WebUtility.HtmlEncode(one) + "\" data-many=\"" + WebUtility.HtmlEncode(many) + "\">"
+            + WebUtility.HtmlEncode(many.Replace("{0}", "5", StringComparison.Ordinal)) + "</p>"
+            + "<meta http-equiv=\"refresh\" content=\"5;url=web/\" />"
+            + "<script>(function(){var p=document.querySelectorAll('.stolon-returning');p=p[p.length-1];var n=5;var t=setInterval(function(){n--;if(n<=0){clearInterval(t);location.assign('web/');return;}p.textContent=(n===1?p.getAttribute('data-one'):p.getAttribute('data-many')).replace('{0}',n);},1000);})();</script>";
+    }
 
     /// <summary>
     /// Writes the markup of a standard web client status screen.

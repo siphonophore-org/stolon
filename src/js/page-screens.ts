@@ -453,13 +453,21 @@ export function createNotFound(options?: MessageScreenOptions): ScreenHandle {
     var href = opts.href || 'web/';
     var screen = messageScreen(opts.title || stolonText('HeaderPageNotFound'), opts.message || stolonText('PageNotFound'),
         opts.linkText || stolonText('Home'), href, 'stolon-not-found');
-    // The screen says it goes back to Jellyfin, then does, a few seconds after it shows.
-    var note = make('p', 'stolon-screen-text secondaryText stolon-returning', null, stolonText('Stolon.ReturningHome'));
-    screen.element.appendChild(note);
-    var timer = returnHomeSoon(href);
+    // The screen counts down under its button, then goes back to Jellyfin.
+    var left = 5;
+    var say = function () { return stolonText(left === 1 ? 'Stolon.ReturningHomeOne' : 'Stolon.ReturningHomeMany').replace('{0}', String(left)); };
+    var note = make('p', 'stolon-screen-text secondaryText stolon-returning', { role: 'status' }, say());
+    var body = screen.element.querySelector('.stolon-screen-body') || screen.element;
+    body.appendChild(note);
+    var tick = setInterval(function () {
+        left--;
+        if (left <= 0) { clearInterval(tick); return; }
+        note.textContent = say();
+    }, 1000);
+    var timer = returnHomeSoon(href, left);
     return {
         element: screen.element,
-        destroy: function () { clearTimeout(timer); screen.destroy(); }
+        destroy: function () { clearTimeout(timer); clearInterval(tick); screen.destroy(); }
     };
 }
 

@@ -363,7 +363,7 @@
     "lib/selection": 1936,
     "lib/settle-cover": 568,
     "lib/settle": 645,
-    "lib/stolon-text": 13495,
+    "lib/stolon-text": 13563,
     "lib/text-case": 3325,
     "lib/thumb": 3240,
     "lib/typeahead": 4407,
@@ -381,7 +381,7 @@
     "number-unit-field": 3511,
     "ordered-list": 1968,
     "overflow-menu": 3720,
-    "page-screens": 13907,
+    "page-screens": 14214,
     "paginated-table": 11058,
     "pagination": 3991,
     "pie-chart": 6308,
@@ -435,5 +435,5 @@
     "web-push": 5309,
     "world-map": 7205
   },
-  "bytes": 641943
+  "bytes": 642318
 }

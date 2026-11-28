@@ -40,6 +40,9 @@ div.stolon-screen-logo { width: calc(var(--stolon-size-large) * 8); background-p
     margin-top: var(--stolon-gap-narrow);
     text-align: left;
 }
+/* The countdown under a not found screen's button, centered as the sentence over it is */
+/* Example: <div class="stolon-screen-body"><a class="stolon-screen-button">Home</a><p class="stolon-screen-text stolon-returning">Going back to Jellyfin in 5 seconds.</p></div> */
+.stolon-screen-body > .stolon-returning { text-align: center; font-variant-numeric: tabular-nums; }
 .stolon-sign-in-form {
     display: flex;
     flex-direction: column;

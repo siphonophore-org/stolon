@@ -17,7 +17,7 @@ public class StatusPageTests
     {
         var html = StatusPage.WebClientScreen(StatusPageScreen.NotFound, "en-US", null, null);
 
-        Assert.Contains("Going back to Jellyfin in a few seconds.", html, StringComparison.Ordinal);
+        Assert.Contains("Going back to Jellyfin in 5 seconds.", html, StringComparison.Ordinal);
         Assert.Contains("<meta http-equiv=\"refresh\" content=\"5;url=web/\" />", html, StringComparison.Ordinal);
     }
 
