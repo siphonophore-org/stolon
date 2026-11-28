@@ -55,26 +55,26 @@
 /* A toolbar keeps to one line as long as it can. A button in it drops its label first and shows its icon alone, at a
    width that depends on how many selects come before it. Only when that is not enough does the search take the first
    line, and the selects and the button share the next, so the last select and the button always stay together */
-/* Example: <div class="stolon-filtered-toolbar"><div class="stolon-search"></div><select class="stolon-filtered-select"></select><button class="raised stolon-button stolon-primary" aria-label="Add"><span class="material-icons">add</span><span>Add</span></button></div> */
+/* Example: <div class="stolon-filtered-toolbar"><div class="stolon-search"></div><select class="stolon-filtered-select stolon-filtered-choice"></select><button class="raised stolon-button stolon-primary" aria-label="Add"><span class="material-icons">add</span><span>Add</span></button></div> */
 .stolon-filtered-toolbar { container-type: inline-size; }
 .stolon-filtered-toolbar > .stolon-button { flex: none; }
 @container (max-width: 520px) {
     .stolon-filtered-toolbar > .stolon-button:has(> .material-icons) > :not(.material-icons) { display: none; }
 }
 @container (max-width: 670px) {
-    .stolon-filtered-toolbar > .stolon-filtered-select ~ .stolon-filtered-select ~ .stolon-button:has(> .material-icons) > :not(.material-icons) { display: none; }
+    .stolon-filtered-toolbar > .stolon-filtered-choice ~ .stolon-filtered-choice ~ .stolon-button:has(> .material-icons) > :not(.material-icons) { display: none; }
 }
 @container (max-width: 820px) {
-    .stolon-filtered-toolbar > .stolon-filtered-select ~ .stolon-filtered-select ~ .stolon-filtered-select ~ .stolon-button:has(> .material-icons) > :not(.material-icons) { display: none; }
+    .stolon-filtered-toolbar > .stolon-filtered-choice ~ .stolon-filtered-choice ~ .stolon-filtered-choice ~ .stolon-button:has(> .material-icons) > :not(.material-icons) { display: none; }
 }
 @container (max-width: 420px) {
-    .stolon-filtered-toolbar:has(> .stolon-filtered-select) > .stolon-search { flex-basis: 100%; }
+    .stolon-filtered-toolbar:has(> .stolon-filtered-choice) > .stolon-search { flex-basis: 100%; }
 }
 @container (max-width: 570px) {
-    .stolon-filtered-toolbar > .stolon-search:has(~ .stolon-filtered-select ~ .stolon-filtered-select) { flex-basis: 100%; }
+    .stolon-filtered-toolbar > .stolon-search:has(~ .stolon-filtered-choice ~ .stolon-filtered-choice) { flex-basis: 100%; }
 }
 @container (max-width: 720px) {
-    .stolon-filtered-toolbar > .stolon-search:has(~ .stolon-filtered-select ~ .stolon-filtered-select ~ .stolon-filtered-select) { flex-basis: 100%; }
+    .stolon-filtered-toolbar > .stolon-search:has(~ .stolon-filtered-choice ~ .stolon-filtered-choice ~ .stolon-filtered-choice) { flex-basis: 100%; }
 }
 
 /* Count cards that each turn a choice on and off: on is outlined in its status color, off is dimmed, and with none on every choice shows */

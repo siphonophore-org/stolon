@@ -456,7 +456,7 @@ export function createNotFound(options?: MessageScreenOptions): ScreenHandle {
     // The screen counts down under its button, then goes back to Jellyfin.
     var left = 5;
     var say = function () { return stolonText(left === 1 ? 'Stolon.ReturningHomeOne' : 'Stolon.ReturningHomeMany').replace('{0}', String(left)); };
-    var note = make('p', 'stolon-screen-text secondaryText stolon-returning', { role: 'status' }, say());
+    var note = make('p', 'stolon-screen-text secondaryText stolon-returning', { 'aria-live': 'off' }, say());
     var body = screen.element.querySelector('.stolon-screen-body') || screen.element;
     body.appendChild(note);
     var tick = setInterval(function () {
@@ -464,7 +464,11 @@ export function createNotFound(options?: MessageScreenOptions): ScreenHandle {
         if (left <= 0) { clearInterval(tick); return; }
         note.textContent = say();
     }, 1000);
-    var timer = returnHomeSoon(href, left);
+    // A screen put in its place no longer goes home.
+    var timer = setTimeout(function () {
+        var place = typeof window !== 'undefined' ? window.location : null;
+        if (note.isConnected !== false && place && place.assign) place.assign(href);
+    }, left * 1000);
     return {
         element: screen.element,
         destroy: function () { clearTimeout(timer); clearInterval(tick); screen.destroy(); }

@@ -35,3 +35,4 @@
     justify-content: center;
 }
 .stolon-settle-cover > .stolon-loading-ring { width: 40px; height: 40px; border-width: 4px; }
+.stolon-settle-cover:not(.stolon-visible) > .stolon-loading-ring { visibility: hidden; }

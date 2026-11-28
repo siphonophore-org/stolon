@@ -9,6 +9,9 @@ var timer: ReturnType<typeof setTimeout> | null = null;
 // starts from another's answer to begin.
 var QUIET_MS = 150;
 
+// The longest a single request counts as on its way.
+var REQUEST_CEILING_MS = 15000;
+
 function check(): void {
     if (timer) clearTimeout(timer);
     timer = null;
@@ -30,8 +33,11 @@ function check(): void {
 export function trackRequest<T>(request: Promise<T>): Promise<T> {
     inflight++;
     if (timer) { clearTimeout(timer); timer = null; }
-    var end = function () { inflight = Math.max(0, inflight - 1); check(); };
+    var ended = false;
+    var end = function () { if (ended) return; ended = true; inflight = Math.max(0, inflight - 1); check(); };
     request.then(end, end);
+    // A request that never answers stops counting after a while, so it cannot hold every later page.
+    setTimeout(end, REQUEST_CEILING_MS);
     return request;
 }
 
@@ -46,7 +52,7 @@ export function whenSettled(maxMs?: number): Promise<void> {
         var finished = false;
         var finish = function () { if (!finished) { finished = true; resolve(); } };
         waiting.push(finish);
-        setTimeout(finish, maxMs || 6000);
+        setTimeout(finish, maxMs === undefined ? 6000 : maxMs);
         check();
     });
 }

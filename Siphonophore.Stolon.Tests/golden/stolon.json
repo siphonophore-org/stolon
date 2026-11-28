@@ -327,7 +327,7 @@
     "field-message": 2292,
     "file-picker": 2651,
     "filter-panel": 6253,
-    "filtered-list": 18189,
+    "filtered-list": 18235,
     "flow-diagram": 11472,
     "folder-picker": 7475,
     "form-fields": 6632,
@@ -361,8 +361,8 @@
     "lib/qr": 5849,
     "lib/row-editor": 3301,
     "lib/selection": 1936,
-    "lib/settle-cover": 568,
-    "lib/settle": 645,
+    "lib/settle-cover": 745,
+    "lib/settle": 745,
     "lib/stolon-text": 13563,
     "lib/text-case": 3325,
     "lib/thumb": 3240,
@@ -381,7 +381,7 @@
     "number-unit-field": 3511,
     "ordered-list": 1968,
     "overflow-menu": 3720,
-    "page-screens": 14214,
+    "page-screens": 14337,
     "paginated-table": 11058,
     "pagination": 3991,
     "pie-chart": 6308,
@@ -435,5 +435,5 @@
     "web-push": 5309,
     "world-map": 7205
   },
-  "bytes": 642465
+  "bytes": 642911
 }

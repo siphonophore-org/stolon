@@ -301,7 +301,7 @@ export function createFilteredList<T = any>(options: FilteredListOptions<T>): Fi
 
     var selects: Record<string, { el: HTMLSelectElement; texts: Record<string, HTMLOptionElement> }> = {};
     filters.filter(function (f) { return !f.kind || f.kind === 'select'; }).forEach(function (filter) {
-        var select = make('select', 'stolon-filtered-select', { 'aria-label': filter.label });
+        var select = make('select', 'stolon-filtered-select stolon-filtered-choice', { 'aria-label': filter.label });
         cleanups.push(listen(select, 'change', function () { set(filter.name, select.value ? [select.value] : []); }));
         selects[filter.name] = { el: select, texts: {} };
         fillSelect(filter);
@@ -324,7 +324,7 @@ export function createFilteredList<T = any>(options: FilteredListOptions<T>): Fi
     var sortSelect: HTMLSelectElement | null = null;
     var sorts = opts.sorts || [];
     if (sorts.length) {
-        sortSelect = make('select', 'stolon-filtered-sort', { 'aria-label': stolonText('Sort') });
+        sortSelect = make('select', 'stolon-filtered-sort stolon-filtered-choice', { 'aria-label': stolonText('Sort') });
         sorts.forEach(function (s, i) { sortSelect!.appendChild(make('option', '', { value: String(i) }, s.label)); });
         cleanups.push(listen(sortSelect, 'change', function () {
             var s = sorts[Number(sortSelect!.value)];
