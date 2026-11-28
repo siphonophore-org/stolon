@@ -22,13 +22,15 @@
     border-bottom: none;
 }
 .stolon-reset-row-nuclear + .stolon-reset-row-nuclear { margin-top: var(--stolon-gap-narrow); }
-/* Column that holds the description beside an action button */
+/* Column that holds the description beside an action button. Long text, such as a path, wraps inside it */
 /* Example: <div class="stolon-reset-info"><div>Reset</div><div class="fieldDescription">Clears every setting.</div></div> */
 .stolon-reset-info {
     display: flex;
     flex-direction: column;
     gap: 2px;
     flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
     margin-right: var(--stolon-gap-wide);
 }
 /* A row's title in the weight of a label, above its quieter description */
