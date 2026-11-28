@@ -13,7 +13,7 @@ The three screens a hosted page shows in place of its content: sign in, unauthor
 
 ## Usage
 
-The page start functions draw the screens on their own. A plugin's controller answers a missing item with the not found screen and status code 404.
+The page start functions draw the screens on their own. A plugin's controller answers a missing item with the not found screen and status code 404. The not found screen says it is going back to Jellyfin, then goes to the web client's home five seconds later, whether the server drew it or `createNotFound` did. `returnHomeSoon(href, seconds)` does the same for a screen of the plugin's own.
 
 ```csharp
 [HttpGet("{code}")]
@@ -112,6 +112,12 @@ The screen for an address or an item that does not exist.
 | :--- | :--- |
 | `element` | <code>HTMLElement</code> |
 | `destroy` | <code>(): void</code> |
+
+### `returnHomeSoon`
+
+<code>function returnHomeSoon(href?: string, seconds?: number): ReturnType&lt;typeof setTimeout&gt;</code>
+
+Goes to an address a few seconds from now, such as Jellyfin's home after a not found screen.
 
 ### `showScreen`
 

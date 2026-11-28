@@ -450,8 +450,31 @@ export function createUnauthorized(options?: MessageScreenOptions): ScreenHandle
  */
 export function createNotFound(options?: MessageScreenOptions): ScreenHandle {
     var opts = options || {};
-    return messageScreen(opts.title || stolonText('HeaderPageNotFound'), opts.message || stolonText('PageNotFound'),
-        opts.linkText || stolonText('Home'), opts.href || 'web/', 'stolon-not-found');
+    var href = opts.href || 'web/';
+    var screen = messageScreen(opts.title || stolonText('HeaderPageNotFound'), opts.message || stolonText('PageNotFound'),
+        opts.linkText || stolonText('Home'), href, 'stolon-not-found');
+    // The screen says it goes back to Jellyfin, then does, a few seconds after it shows.
+    var note = make('p', 'stolon-screen-text secondaryText stolon-returning', null, stolonText('Stolon.ReturningHome'));
+    screen.element.appendChild(note);
+    var timer = returnHomeSoon(href);
+    return {
+        element: screen.element,
+        destroy: function () { clearTimeout(timer); screen.destroy(); }
+    };
+}
+
+/**
+ * Goes to an address a few seconds from now, such as Jellyfin's home after a not found screen.
+ *
+ * @param href the address, relative to the page's base, which is the server root on a Stolon page (default 'web/')
+ * @param seconds how long to wait (default 5)
+ * @returns the timer, for clearTimeout
+ */
+export function returnHomeSoon(href?: string, seconds?: number): ReturnType<typeof setTimeout> {
+    return setTimeout(function () {
+        var place = typeof window !== 'undefined' ? window.location : null;
+        if (place && place.assign) place.assign(href || 'web/');
+    }, (seconds || 5) * 1000);
 }
 
 /**

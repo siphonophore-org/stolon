@@ -156,6 +156,15 @@ public static class StatusPage
     }
 
     /// <summary>
+    /// Writes the line that says the page goes back to Jellyfin, and the refresh that takes it there a few seconds later.
+    /// </summary>
+    /// <param name="language">The language of the line.</param>
+    /// <returns>The markup.</returns>
+    internal static string ReturningHome(string? language)
+        => "<p class=\"stolon-screen-text secondaryText stolon-returning\">" + WebUtility.HtmlEncode(Say("Stolon.ReturningHome", "Going back to Jellyfin in a few seconds.", language)) + "</p>"
+            + "<meta http-equiv=\"refresh\" content=\"5;url=web/\" />";
+
+    /// <summary>
     /// Writes the markup of a standard web client status screen.
     /// </summary>
     /// <param name="screen">The screen.</param>
@@ -174,9 +183,10 @@ public static class StatusPage
             StatusPageScreen.Unauthorized => WebClientScreen(
                 ScreenTitle(screen, language), message ?? Say("MessageUnauthorizedUser", "You are not authorized to access the server at this time. Please contact your server administrator for more information.", language),
                 home, "web/", null, content, "stolon-unauthorized", "alert"),
+            // A page that is not there says it goes back to Jellyfin, and does a few seconds later.
             StatusPageScreen.NotFound => WebClientScreen(
                 ScreenTitle(screen, language), message ?? Say("PageNotFound", "This is not the page you are looking for.", language),
-                home, "web/", null, content, "stolon-not-found", "alert"),
+                home, "web/", null, ReturningHome(language) + (content ?? string.Empty), "stolon-not-found", "alert"),
             _ when message is null => "<div class=\"docspinner mdl-spinner mdlSpinnerActive\" role=\"status\" aria-label=\"" + WebUtility.HtmlEncode(ScreenTitle(screen, language)) + "\">" + SpinnerLayers + "</div>"
                 + (content ?? string.Empty),
             _ => "<section class=\"stolon-screen stolon-screen-web stolon-status-loading\" role=\"status\" aria-label=\"" + WebUtility.HtmlEncode(ScreenTitle(screen, language)) + "\">"

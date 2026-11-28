@@ -1,3 +1,4 @@
+using System;
 using Siphonophore.Stolon;
 using Xunit;
 
@@ -11,6 +12,15 @@ public class StatusPageTests
     /// True: the page shows what the plugin passed.
     /// False: a literal token would show on the page.
     /// </summary>
+    [Fact]
+    public void NotFoundScreen_SaysItGoesHome_AndGoesThereSoon()
+    {
+        var html = StatusPage.WebClientScreen(StatusPageScreen.NotFound, "en-US", null, null);
+
+        Assert.Contains("Going back to Jellyfin in a few seconds.", html, StringComparison.Ordinal);
+        Assert.Contains("<meta http-equiv=\"refresh\" content=\"5;url=web/\" />", html, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Render_FillsHeadingAndMessage_AndLeavesNoTokens()
     {

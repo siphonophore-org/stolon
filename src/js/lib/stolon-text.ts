@@ -336,6 +336,7 @@ export var BASE_TEXT = {
     'Stolon.Tree': 'Tree',
     'Stolon.Trend': 'Trend',
     'Stolon.TypeToConfirm': 'Type {value} to confirm.',
+    'Stolon.ReturningHome': "Going back to Jellyfin in a few seconds.",
     'Stolon.UnauthorizedTitle': "You cannot open this page",
     'Stolon.Unit': 'Unit',
     'Stolon.UnsavedChanges': 'Unsaved changes',
