@@ -425,7 +425,7 @@
     "timeline": 2517,
     "toast": 2808,
     "tool-app": 8464,
-    "tool-shell": 4004,
+    "tool-shell": 4803,
     "tooltip": 1745,
     "translations": 3513,
     "tree-view": 7548,
@@ -438,5 +438,5 @@
     "web-push": 5309,
     "world-map": 7205
   },
-  "bytes": 642945
+  "bytes": 643744
 }

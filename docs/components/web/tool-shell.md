@@ -37,6 +37,7 @@ Classes: `stolon-tool-shell`, with the parts `stolon-tool-shell-nav`, `stolon-to
 * `onSelect(key, tool, event)` runs when a tool is chosen in the sidebar or the menu, after the shell marks it current. A link follows its `href` unless `onSelect` calls `event.preventDefault()`. A click with Ctrl, Cmd, or Shift, or a middle click, opens the link as the browser does.
 * `badge` is text or `{ label, color }` after the name, gray unless it names a color, in the sidebar and the menu.
 * `title` sets the heading, which is the current tool's name by default. `setCurrent(key, title)` marks another tool and sets the heading to the title or the tool's name. `setTools(tools, current)` replaces the tools.
+* The sidebar stays in view under Jellyfin's top bar while the page scrolls. It is no taller than the window below the bar, and a list that does not fit scrolls on its own, keeping the current tool in view. The shell measures the top bar when it fits and on a resize, and sets `--stolon-tool-shell-top` to how far down it reaches. On a compact shell the heading with its title menu stays in view under the bar instead.
 * The shell turns compact by its own width, when the sidebar and 480 pixels of content no longer fit side by side. It carries `stolon-compact`, the sidebar hides, and the heading becomes the title menu, a button such as "VPN" with a dropdown chevron. The heading stays for a screen reader.
 * `name` shows beside the fold button, such as the plugin's name. `foldable` puts a button atop the sidebar that folds it to its icons, with each name on hover, and back. `onFold(folded)` runs when it is used, and `setFolded` sets it from code.
 * The sidebar is a `nav` landmark named by `label`, "Tools" by default. The current entry carries `aria-current="page"` and the shared selection look.
@@ -45,7 +46,7 @@ Classes: `stolon-tool-shell`, with the parts `stolon-tool-shell-nav`, `stolon-to
 ## Gotchas
 
 * The shell draws no back link. The browser's own back button returns to the tool before.
-* The sidebar starts in line with the heading and scrolls with the page. Jellyfin moves each page between wrapper boxes as it opens, so a sidebar pinned in place would jump on every tool change.
+* The sidebar sticks rather than being fixed in place. Jellyfin moves each page between wrapper boxes as it opens, so a fixed sidebar would jump on every tool change, while a sticky one stays in the page's flow. An ancestor with its own scrolling or hidden overflow stops it sticking, so on a page with a tool shell Jellyfin's content box, `div[data-role="content"]`, clips its overflow rather than hiding it.
 
 ## Reference
 
@@ -88,7 +89,7 @@ The outer layout of a page that holds several tools. A wide shell lists the tool
 | Class | What it looks like |
 | :--- | :--- |
 | `stolon-tool-shell` | Page of several tools, a sidebar of tools beside the current tool's heading and content, built by createToolShell |
-| `stolon-tool-shell-nav` | Sidebar that lists every tool, five large controls wide, its top in line with the tool's heading |
+| `stolon-tool-shell-nav` | Sidebar that lists every tool, five large controls wide, its top in line with the tool's heading. It stays in view under Jellyfin's top bar while the page scrolls, and a list taller than the window scrolls on its own |
 | `stolon-tool-shell-item.stolon-menu-item` | One tool in the sidebar, a menu item one large control tall with its icon, name, and badge, the current one in the shared selection look |
 | `stolon-tool-shell-main` | The current tool's heading and content, which take the width beside the sidebar |
 | `stolon-tool-shell-title` | Heading over a tool's content in the page heading size, cut with an ellipsis |
@@ -96,6 +97,7 @@ The outer layout of a page that holds several tools. A wide shell lists the tool
 | `stolon-tool-shell-fold.stolon-menu-item` | Button atop the sidebar that folds it to its icons and back, drawn as a sidebar entry so its icon lines up with theirs |
 | `stolon-tool-shell-name` | The plugin's name beside the fold button, in capitals in the weight of a heading |
 | `stolon-tool-shell.stolon-folded` | A folded sidebar, one large control wide, each entry a square with its icon centered and its name on hover |
+| `stolon-tool-shell.stolon-compact` | On a narrow shell the heading with its title menu stays in view under Jellyfin's top bar in place of the sidebar |
 
 <!-- reference:end -->
 

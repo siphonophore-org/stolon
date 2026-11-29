@@ -40,6 +40,24 @@ export interface ToolShellHandle extends ComponentHandle {
 // The least width the content keeps beside the sidebar before the shell turns compact.
 var CONTENT_MIN = 480;
 
+// Jellyfin's top bars, the dashboard's and the older one. The sidebar and a compact heading stay in view under the
+// lowest of them that is fixed in place and showing.
+var TOP_BARS = '.MuiAppBar-root, .skinHeader';
+
+// How far down the window Jellyfin's fixed top bar reaches, or 0 when none shows.
+function topBarBottom(): number {
+    var bottom = 0;
+    var bars = document.querySelectorAll(TOP_BARS);
+    for (var i = 0; i < bars.length; i++) {
+        var bar = bars[i] as HTMLElement;
+        var position = window.getComputedStyle ? window.getComputedStyle(bar).position : '';
+        if (position !== 'fixed' && position !== 'sticky') continue;
+        var box = bar.getBoundingClientRect();
+        if (box.height > 0 && box.top <= 0 && box.bottom > bottom) bottom = box.bottom;
+    }
+    return Math.round(bottom);
+}
+
 /**
  * The outer layout of a page that holds several tools. A wide shell lists the tools in a sidebar beside the content. A narrow shell, by its own width, drops the sidebar and turns the heading into a title menu that lists every tool.
  *
@@ -147,6 +165,7 @@ export function createToolShell(options?: ToolShellOptions): ToolShellHandle {
         var text = fixedTitle || (tool ? tool.name : '');
         title.textContent = text;
         menu.setText(text);
+        showCurrent();
     }
 
     // Folds the sidebar to its icons, or unfolds it to icons and names.
@@ -170,8 +189,20 @@ export function createToolShell(options?: ToolShellOptions): ToolShellHandle {
         draw();
     }
 
+    // Keeps the current tool in view inside a sidebar that scrolls on its own, without scrolling the page.
+    function showCurrent(): void {
+        if (nav.scrollHeight <= nav.clientHeight) return;
+        var item = list.querySelector('[aria-current="page"]') as HTMLElement | null;
+        if (!item) return;
+        var top = item.offsetTop;
+        var bottom = top + item.offsetHeight;
+        if (top < nav.scrollTop) nav.scrollTop = top;
+        else if (bottom > nav.scrollTop + nav.clientHeight) nav.scrollTop = bottom - nav.clientHeight;
+    }
+
     // A shell too narrow for the sidebar beside its content turns compact, and its heading becomes the title menu.
     function fit(): void {
+        root.style.setProperty('--stolon-tool-shell-top', topBarBottom() + 'px');
         var compact = root.classList.contains('stolon-compact');
         if (!compact && nav.offsetWidth) navWidth = nav.offsetWidth;
         var width = root.clientWidth || 0;
@@ -179,14 +210,15 @@ export function createToolShell(options?: ToolShellOptions): ToolShellHandle {
         root.classList.toggle('stolon-compact', next);
         title.classList.toggle('stolon-sr-only', next);
         if (!next) menu.close();
+        showCurrent();
     }
     if (typeof ResizeObserver !== 'undefined') {
         var watch = new ResizeObserver(fit);
         watch.observe(root);
         cleanups.push(function (): void { watch.disconnect(); });
-    } else {
-        cleanups.push(listen(window, 'resize', fit));
     }
+    // The top bar changes height with the window, so a resize measures it again.
+    cleanups.push(listen(window, 'resize', fit));
     var tick = setTimeout(fit, 0);
     cleanups.push(function (): void { clearTimeout(tick); });
 

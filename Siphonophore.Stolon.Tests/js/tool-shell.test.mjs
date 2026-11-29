@@ -176,3 +176,46 @@ test('a shell that is not foldable has no fold button', function () {
     var ui = build();
     assert.equal(ui.nav.querySelector('.stolon-tool-shell-fold'), null);
 });
+
+test('the shell measures Jellyfin\'s fixed top bar, so the sidebar and a compact heading stay in view under it', function () {
+    var bar = dom.el('header', { class: 'MuiAppBar-root' });
+    bar._rect = { top: 0, left: 0, right: 800, bottom: 56, width: 800, height: 56 };
+    dom.document.body.appendChild(bar);
+    var hidden = dom.el('div', { class: 'skinHeader' });
+    hidden._rect = { top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 };
+    dom.document.body.appendChild(hidden);
+    var saved = globalThis.getComputedStyle;
+    globalThis.getComputedStyle = function () { return { position: 'fixed' }; };
+    try {
+        var ui = build();
+        dom.dispatchWindow('resize');
+        assert.equal(ui.shell.element.style.getPropertyValue('--stolon-tool-shell-top'), '56px');
+        bar._rect = { top: 0, left: 0, right: 800, bottom: 0, width: 800, height: 0 };
+        dom.dispatchWindow('resize');
+        assert.equal(ui.shell.element.style.getPropertyValue('--stolon-tool-shell-top'), '0px', 'a bar that does not show adds nothing');
+    } finally {
+        globalThis.getComputedStyle = saved;
+    }
+});
+
+test('a sidebar that scrolls on its own keeps the current tool in view, without scrolling the page', function () {
+    var ui = build();
+    Object.defineProperty(ui.nav, 'scrollHeight', { value: 600, configurable: true });
+    Object.defineProperty(ui.nav, 'clientHeight', { value: 200, configurable: true });
+    ui.nav.scrollTop = 0;
+    var place = function (key, top) {
+        var item = ui.entries().filter(function (e) { return e.getAttribute('data-key') === key; })[0];
+        Object.defineProperty(item, 'offsetTop', { value: top, configurable: true });
+        Object.defineProperty(item, 'offsetHeight', { value: 40, configurable: true });
+    };
+    // setCurrent draws the entries again, so each is placed after it and the shell fits again on a resize.
+    ui.shell.setCurrent('storage');
+    place('storage', 480);
+    dom.dispatchWindow('resize');
+    assert.equal(ui.nav.scrollTop, 320, 'scrolled down just far enough to show it');
+    ui.shell.setCurrent('dashboard');
+    place('dashboard', 40);
+    dom.dispatchWindow('resize');
+    assert.equal(ui.nav.scrollTop, 40, 'scrolled up to it');
+    assert.equal(globalThis.scrollY || 0, 0, 'the page itself stays where it was');
+});

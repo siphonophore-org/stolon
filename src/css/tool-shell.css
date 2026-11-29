@@ -7,11 +7,25 @@
     min-width: 0;
 }
 
-/* Sidebar that lists every tool, five large controls wide, its top in line with the tool's heading */
+/* Jellyfin's content box hides what overflows it, which makes it a scroll box and stops the sidebar sticking. On a page with a tool shell it clips instead, which looks the same without one, and flow-root keeps its children's margins inside it as before */
+/* Example: <div class="page type-interior"><div data-role="content"><div class="content-primary"><div class="stolon-tool-shell"></div></div></div></div> */
+.type-interior div[data-role="content"]:has(.stolon-tool-shell) {
+    overflow: clip;
+    display: flow-root;
+}
+
+/* Sidebar that lists every tool, five large controls wide, its top in line with the tool's heading. It stays in view under Jellyfin's top bar while the page scrolls, and a list taller than the window scrolls on its own */
 /* Example: <nav class="stolon-tool-shell-nav" aria-label="Tools"><ul class="stolon-tool-shell-list"><li class="stolon-tool-shell-entry"></li></ul></nav> */
 .stolon-tool-shell-nav {
     flex: 0 0 calc(var(--stolon-size-large) * 5);
     min-width: 0;
+    position: sticky;
+    top: var(--stolon-tool-shell-top, 0px);
+    max-height: calc(100vh - var(--stolon-tool-shell-top, 0px));
+    max-height: calc(100dvh - var(--stolon-tool-shell-top, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
 }
 .stolon-tool-shell-list {
     display: flex;
@@ -101,3 +115,11 @@
 .stolon-tool-shell.stolon-compact { display: block; }
 .stolon-tool-shell.stolon-compact > .stolon-tool-shell-nav { display: none; }
 .stolon-tool-shell.stolon-compact .stolon-tool-shell-switcher { display: inline-block; }
+/* On a narrow shell the heading with its title menu stays in view under Jellyfin's top bar in place of the sidebar */
+/* Example: <div class="stolon-tool-shell stolon-compact"><div class="stolon-tool-shell-main"><div class="stolon-tool-shell-head"></div></div></div> */
+.stolon-tool-shell.stolon-compact .stolon-tool-shell-head {
+    position: sticky;
+    top: var(--stolon-tool-shell-top, 0px);
+    z-index: 2;
+    background: var(--stolon-page-bg);
+}
