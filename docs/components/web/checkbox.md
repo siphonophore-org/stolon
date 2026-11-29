@@ -9,7 +9,7 @@ One checkbox in Stolon's look, with its text beside it. The box fills with the a
 | Any yes or no setting you build in script | Checkbox. |
 | Almost every setting | `size: 'small'`, the default. |
 | A checkbox beside medium buttons or larger text | `size: 'medium'`. |
-| A few headline settings on their own row, each with a `description` | `size: 'large'`. A large checkbox is a tile that fills the room its row has, and tiles in one row share it and wrap. |
+| A few headline settings on their own row, each with a `description` | `size: 'large'`, inside a `stolon-check-tiles` row. A large checkbox is a tile that fills the room its row has, and tiles in one row share it and wrap. |
 | A small or medium box in a row of text boxes and selects | `field: true`, so its box lines up with them. |
 | A box that should also look like one of those fields | `boxed: true`. The box and its text sit in a frame drawn like a text box, the same height, border, and corners. |
 | A list of choices | [Checkbox List](checkbox-list.md). |
@@ -38,7 +38,12 @@ var tile = createCheckbox({
     description: 'Played and resume points follow you between servers.',
     checked: true
 });
+var row = document.createElement('div');
+row.className = 'stolon-check-tiles';
+row.appendChild(tile.element);
 ```
+
+Put large checkboxes in a `stolon-check-tiles` row. The row lays them side by side and wraps them, so a tile placed in a column layout never grows tall.
 
 ## Sizes
 
@@ -114,6 +119,7 @@ One checkbox in Stolon's own look, with its text beside it, built on the checkbo
 | :--- | :--- |
 | `stolon-check-row.stolon-checkbox` | One checkbox with its text beside it, the box and text centered on one line, with no row padding or hover wash. Small is the plain box most pages use |
 | `stolon-check-row.stolon-checkbox.stolon-medium` | A medium checkbox, a size up: the medium button's height, the large box, and the large text |
+| `stolon-check-tiles` | A row of large checkboxes side by side, each taking an even share of the row and wrapping when it runs out, so a tile in a column layout never grows tall |
 | `stolon-check-row.stolon-checkbox.stolon-field-sized` | A checkbox a field tall, so it lines up with the text boxes and selects beside it |
 | `stolon-check-row.stolon-checkbox.stolon-disabled` | A disabled checkbox, dimmed and taking no clicks |
 

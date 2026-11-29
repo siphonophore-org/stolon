@@ -44,6 +44,24 @@ Generated from the code by `scripts/build-docs.mjs`. Edit the code, not this sec
 
 <!-- reference:start -->
 
+### `toDate`
+
+<code>function toDate(value: RelativeTimeValue): Date &#124; null</code>
+
+Reads a moment as a Date.
+
+### `relativeText`
+
+<code>function relativeText(diff: number, locale?: string): { text: string; next: number; }</code>
+
+Writes how far a moment is from now, such as "3 minutes ago", "in 2 hours", or "just now", through the browser's Intl.RelativeTimeFormat in the page's language.
+
+### `countdownText`
+
+<code>function countdownText(ms: number): string</code>
+
+Writes a time left as a clock, such as 4:05 or 1:02:03.
+
 ### `createRelativeTime`
 
 <code>function createRelativeTime(options?: RelativeTimeOptions): RelativeTimeHandle</code>

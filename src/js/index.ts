@@ -186,7 +186,7 @@ export { createSparkline } from './sparkline.js';
 export type * from './sparkline.js';
 export { createUsageMeter } from './usage-meter.js';
 export type * from './usage-meter.js';
-export { createRelativeTime, renderRelative } from './relative-time.js';
+export { createRelativeTime, renderRelative, relativeText, countdownText, toDate } from './relative-time.js';
 export type * from './relative-time.js';
 export { createAvatarStack } from './avatar-stack.js';
 export type * from './avatar-stack.js';

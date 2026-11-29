@@ -54,6 +54,14 @@
 .stolon-checkbox.stolon-large .stolon-check-label { font-size: var(--stolon-font-large); font-weight: 600; }
 .stolon-checkbox.stolon-large .stolon-check-sub { font-size: var(--stolon-font-medium); opacity: 0.7; }
 
+/* A row of large checkboxes side by side, each taking an even share of the row and wrapping when it runs out, so a tile in a column layout never grows tall */
+/* Example: <div class="stolon-check-tiles"><label class="stolon-check-row stolon-checkbox stolon-large">...</label><label class="stolon-check-row stolon-checkbox stolon-large">...</label></div> */
+.stolon-check-tiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--stolon-gap-narrow);
+}
+
 /* A checkbox a field tall, so it lines up with the text boxes and selects beside it */
 /* Example: <label class="stolon-check-row stolon-checkbox stolon-small stolon-field-sized"><input type="checkbox" class="stolon-check-row-input stolon-checkbox-input" aria-label="Enabled"></label> */
 .stolon-check-row.stolon-checkbox.stolon-field-sized { min-height: var(--stolon-field-height); }
