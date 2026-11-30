@@ -5,7 +5,7 @@ export { openSidecar, sidecarOpener } from './sidecar.js';
 export type * from './sidecar.js';
 export { createSetupChecklist } from './setup-checklist.js';
 export type * from './setup-checklist.js';
-export { generateGuid, errorText, debounce, downloadJson, pickJsonFile, plural, copyToClipboard } from './browser-helpers.js';
+export { generateGuid, errorText, debounce, downloadText, downloadJson, pickJsonFile, plural, copyToClipboard } from './browser-helpers.js';
 // Exported on its own so a plugin script with no shared bag can import it directly.
 export { escapeHtml } from './browser-helpers.js';
 export { loadTranslations, createTranslations, applyTranslations, currentLanguage, formatText, titleCase, sentenceCase, currentTranslations } from './translations.js';
@@ -204,7 +204,7 @@ export type { ChartSeries } from './lib/chart.js';
 export type { ThumbSource } from './lib/thumb.js';
 export { startUserPage, showUserPageView, setUserPageMessage } from './user-page.js';
 export type * from './user-page.js';
-export { createSignIn, createUnauthorized, createNotFound, returnHomeSoon } from './page-screens.js';
+export { createSignIn, createUnauthorized, createErrorScreen, createNotFound, returnHomeSoon } from './page-screens.js';
 export { showScreen } from './page-screens.js';
 export type { SignInResult, SignInOptions, ScreenHandle, MessageScreenOptions } from './page-screens.js';
 export { webCssUrl, webFilterPopover, WEB_SPINNER, webEmptyState, webSecondaryText, webNoResultsText, webRaisedButton, webBlockButton, createWebToaster, WEB_ICONS, webIcon, webLibraryIcon, webLibraryRoute, webUserViewsShown, webNavButton, webNavMoreButton, webMenuItem, webMenuDivider, webDrawerItem, webDrawerList, WEB_FORM_DIALOG, WEB_CONFIRM_DIALOG, webConfirmDialogWidth, webFormDialogFooter, webConfirmDialogFooter, webCancelDialogFooter, webActionsDialogFooter, webConfirmDialogBody, webResetFiltersButton, webFilterAccordion, webFilterCheckbox, webSelectOptions, webSelectField, webTextareaField, webFieldDescription, WEB_CHECKBOX_LIST, webCheckboxListContainer, webCheckbox, webSettingsCheckbox, webLinkButton, webPaperList, WEB_CARD_ROW, WEB_CARD_GRID, webDefaultColorIndex, webDefaultCardIcon, webCardImage, webIndicator, webProgressBar, webCard, webPosterCard, webPlaceholderCards, webPlaceholderGrid, webPlaceholderLines, webScrollButtons, webCardSection, webSearchSuggestions, webPlaceholderRow, webDetailGrid, webChildrenGrid, webFillDetailSection, adoptDetailsTemplate, webBdi, webMediaInfoItem, webOfficialRating, webStarRating, webCriticRating, webInfoRow, webDetailButton, webDetailLinkButton, webFavoriteButton, webMediaInfoContent, webMediaInfoSource, webMediaInfoStream, webMediaInfoAttribute, webDetailsGroupItem, webPersonLinks, webExternalLinks } from './web-client-markup.js';

@@ -443,6 +443,18 @@ export function createUnauthorized(options?: MessageScreenOptions): ScreenHandle
 }
 
 /**
+ * The screen for a page that could not load, such as when the server answers with an error.
+ *
+ * @param options { title (default Jellyfin's 'Error'), message (default Jellyfin's unknown error sentence), linkText (default 'Home'), href (default 'web/') } [optional]
+ * @returns { element, destroy }
+ */
+export function createErrorScreen(options?: MessageScreenOptions): ScreenHandle {
+    var opts = options || {};
+    return messageScreen(opts.title || stolonText('HeaderError'), opts.message || stolonText('UnknownError'),
+        opts.linkText || stolonText('Home'), opts.href || 'web/', 'stolon-error-screen');
+}
+
+/**
  * The screen for an address or an item that does not exist.
  *
  * @param options { title (default 'Page not found'), message (default Jellyfin's not found sentence), linkText (default 'Home'), href (default 'web/') } [optional]

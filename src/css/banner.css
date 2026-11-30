@@ -1,8 +1,16 @@
 /* Callout row with an icon, a message, and a dismiss button, which takes its colors from the callout classes */
-/* Example: <div class="stolon-banner stolon-icon-text stolon-warn"><span class="material-icons" aria-hidden="true">warning</span><div class="stolon-banner-body"><div class="stolon-banner-text">Back up first.</div></div></div> */
+/* Example: <div class="stolon-banner stolon-icon-text stolon-warn stolon-callout-warn"><span class="material-icons" aria-hidden="true">warning</span><div class="stolon-banner-body"><div class="stolon-banner-text">Back up first.</div></div></div> */
 /* It is built as stolon-icon-text, which lines its icon up with the first line */
 /* Its dismiss button is pinned to the top right corner, inset by the callout's padding, and the text leaves room for it */
 .stolon-banner { position: relative; }
+
+/* A banner's icon takes its kind's color, over the callout tint the kind gives the box */
+/* Example: <div class="stolon-banner stolon-icon-text stolon-warn stolon-callout-warn"><span class="material-icons" aria-hidden="true">warning</span></div> */
+.stolon-banner.stolon-info > .material-icons { color: var(--stolon-blue-fg); }
+.stolon-banner.stolon-success > .material-icons { color: var(--stolon-green-fg); }
+.stolon-banner.stolon-warn > .material-icons { color: var(--stolon-orange-fg); }
+.stolon-banner.stolon-error > .material-icons { color: var(--stolon-red-fg); }
+.stolon-banner.stolon-neutral > .material-icons { color: var(--stolon-gray-fg); }
 .stolon-banner-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .stolon-banner-title { font-weight: 600; }
 .stolon-banner-close { position: absolute; top: var(--stolon-pad-small); right: var(--stolon-pad-medium); }

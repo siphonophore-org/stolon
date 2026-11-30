@@ -33,7 +33,7 @@ Parts: `stolon-banner-body`, `stolon-banner-title`, `stolon-banner-text`, `stolo
 
 ## States and Modifiers
 
-* `kind` is `info` (default), `success`, `warn`, `error`, or `neutral`. The banner also takes the matching [Callout](callout.md) class, and shows the icon of its kind beside the text.
+* `kind` is `info` (default), `success`, `warn`, `error`, or `neutral`. The banner takes the matching [Callout](callout.md) class for its tint, and shows the icon of its kind, in the kind's color, beside the text.
 * `title` adds a bold first line. `dismissible: false` hides the button. `dismissLabel` replaces "Dismiss".
 * Dismissal is remembered only with both `key` and `storage`. With a key and a storage whose `get(key)` is true, the banner starts hidden.
 * `items` are lines drawn as a bulleted list under the text, such as one per problem. Empty lines are skipped. With items and no text, the text line hides.
@@ -84,6 +84,7 @@ A callout with a Dismiss button. It remembers a dismissal only when the caller g
 
 | Class | What it looks like |
 | :--- | :--- |
+| `stolon-banner.stolon-info` | A banner's icon takes its kind's color, over the callout tint the kind gives the box |
 | `stolon-banner-actions` | The buttons under a banner's text, such as Apply |
 | `stolon-banner-list` | A bulleted list under a banner's text, one line per item |
 

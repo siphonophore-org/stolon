@@ -106,7 +106,7 @@ export function createBanner(options?: BannerOptions): BannerHandle {
     root.appendChild(close);
 
     function reflect(): void {
-        root.className = 'stolon-banner stolon-icon-text stolon-' + kind + (close.hidden ? '' : ' stolon-dismissible');
+        root.className = 'stolon-banner stolon-icon-text stolon-' + kind + ' stolon-callout-' + kind + (close.hidden ? '' : ' stolon-dismissible');
         glyph.textContent = GLYPHS[kind];
         titleEl.textContent = title;
         titleEl.hidden = !title;

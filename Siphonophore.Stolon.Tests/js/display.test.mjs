@@ -129,7 +129,9 @@ test('the banner setValue changes the kind and text, and an unknown kind is info
     var b = banner();
     b.setValue({ kind: 'error', text: 'Failed.' });
     assert.ok(b.element.classList.contains('stolon-error'));
+    assert.ok(b.element.classList.contains('stolon-callout-error'));
     assert.equal(b.element.classList.contains('stolon-warn'), false);
+    assert.equal(b.element.classList.contains('stolon-callout-warn'), false);
     assert.equal(b.element.querySelector('.stolon-banner-text').textContent, 'Failed.');
     assert.ok(J.createBanner({ kind: 'odd' }).element.classList.contains('stolon-info'));
 });
@@ -306,4 +308,53 @@ test('a banner with no items hides its list and keeps its text line', function (
     assert.equal(b.element.querySelector('.stolon-banner-list').hidden, true);
     assert.equal(b.element.querySelector('.stolon-banner-text').hidden, false);
     assert.deepEqual(b.getValue().items, []);
+});
+
+test('a banner takes its kind\'s callout tint, so warn and error read as warnings without page styles', function () {
+    ['info', 'success', 'warn', 'error', 'neutral'].forEach(function (kind) {
+        var el = J.createBanner({ kind: kind, text: 'x' }).element;
+        assert.ok(el.classList.contains('stolon-callout-' + kind), kind);
+    });
+});
+
+test('downloadText saves the text under the name and type given, and frees its address after the click', async function () {
+    var made = [];
+    var freed = [];
+    var clicked = [];
+    var realCreate = globalThis.URL.createObjectURL;
+    var realRevoke = globalThis.URL.revokeObjectURL;
+    var RealBlob = globalThis.Blob;
+    globalThis.Blob = function (parts, opts) { this.text = parts.join(''); this.type = opts.type; };
+    globalThis.URL.createObjectURL = function (blob) { made.push(blob); return 'blob:1'; };
+    globalThis.URL.revokeObjectURL = function (url) { freed.push(url); };
+    var realCreateElement = dom.document.createElement.bind(dom.document);
+    dom.document.createElement = function (tag) { var el = realCreateElement(tag); if (tag === 'a') el.click = function () { clicked.push(el.download); }; return el; };
+    try {
+        J.downloadText('peer.conf', '[Interface]', 'text/plain');
+        J.downloadJson('a.json', { b: 1 });
+        await new Promise(function (r) { setTimeout(r, 5); });
+        assert.deepEqual(clicked, ['peer.conf', 'a.json']);
+        assert.equal(made[0].text, '[Interface]');
+        assert.equal(made[0].type, 'text/plain');
+        assert.equal(made[1].type, 'application/json');
+        assert.equal(made[1].text, '{\n  "b": 1\n}');
+        assert.deepEqual(freed, ['blob:1', 'blob:1']);
+    } finally {
+        globalThis.URL.createObjectURL = realCreate;
+        globalThis.URL.revokeObjectURL = realRevoke;
+        globalThis.Blob = RealBlob;
+        dom.document.createElement = realCreateElement;
+    }
+});
+
+test('the error screen says the page could not load, with Jellyfin\'s words by default and the page\'s own when given', function () {
+    var plain = J.createErrorScreen();
+    assert.ok(plain.element.classList.contains('stolon-error-screen'));
+    assert.equal(plain.element.getAttribute('role'), 'alert');
+    assert.match(plain.element.textContent, /Error/);
+    assert.match(plain.element.textContent, /An unknown error occurred\./);
+    var own = J.createErrorScreen({ title: 'Page unavailable', message: 'The server answered 502.' });
+    assert.match(own.element.textContent, /Page unavailable/);
+    assert.match(own.element.textContent, /The server answered 502\./);
+    own.destroy();
 });

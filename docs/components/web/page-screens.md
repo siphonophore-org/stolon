@@ -9,6 +9,7 @@ The three screens a hosted page shows in place of its content: sign in, unauthor
 | A page for signed in viewers, and nobody is signed in or the sign in expired | Nothing. `startUserPage` and `startWebClientShell` show `createSignIn` |
 | A signed in viewer the page does not admit | Nothing. They show `createUnauthorized` with the page's sentence |
 | An address or item that does not exist | `HostedPage.NotFound(this)` in the controller, or `createNotFound` from the page's own script |
+| A page that could not load, such as when the server answers with an error | `createErrorScreen` with the page's sentence |
 | A message inside the page's content, such as a failed save | [Callout](callout.md) or `setUserPageMessage` |
 
 ## Usage
@@ -24,9 +25,10 @@ public ContentResult Invite(string code) => _invites.Exists(code) ? Page.Serve(t
 A page's script can draw a screen itself, such as when an item it loads is gone.
 
 ```js
-import { createNotFound } from './configurationpage?name=myplugin_stolon.js';
+import { createNotFound, createErrorScreen } from './configurationpage?name=myplugin_stolon.js';
 
 var screen = createNotFound({ message: 'That device was removed.' });
+var failed = createErrorScreen({ message: 'The page could not load. Try again later.' });
 view.querySelector('#content').replaceChildren(screen.element);
 ```
 
@@ -82,6 +84,24 @@ The sign in screen, copied from the web client's own login page: user and passwo
 <code>function createUnauthorized(options?: MessageScreenOptions): ScreenHandle</code>
 
 The screen for a signed in viewer the page does not admit, such as a page for administrators or for selected people.
+
+| Option | Type | What it does |
+| :--- | :--- | :--- |
+| `title` | <code>string</code> |  |
+| `message` | <code>string</code> |  |
+| `linkText` | <code>string</code> |  |
+| `href` | <code>string</code> |  |
+
+| Handle member | Type |
+| :--- | :--- |
+| `element` | <code>HTMLElement</code> |
+| `destroy` | <code>(): void</code> |
+
+### `createErrorScreen`
+
+<code>function createErrorScreen(options?: MessageScreenOptions): ScreenHandle</code>
+
+The screen for a page that could not load, such as when the server answers with an error.
 
 | Option | Type | What it does |
 | :--- | :--- | :--- |

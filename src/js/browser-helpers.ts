@@ -47,22 +47,33 @@ export function debounce<A extends unknown[]>(fn: (...args: A) => void, ms?: num
 }
 
 /**
+ * Saves text as a file through the browser's download, such as a certificate or a WireGuard config.
+ *
+ * @param filename the suggested file name, such as "peer.conf"
+ * @param text the file's contents
+ * @param type the file's media type (default 'text/plain')
+ */
+export function downloadText(filename: string, text: string, type?: string): void {
+    var blob = new Blob([text == null ? '' : String(text)], { type: type || 'text/plain' });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = filename || 'download.txt';
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 0);
+}
+
+/**
  * Saves a value as a pretty-printed JSON file through the browser's download, for exporting configuration.
  *
  * @param filename the suggested file name, such as "channels.json"
  * @param value the value to serialize
  */
 export function downloadJson(filename: string, value: unknown): void {
-    var blob = new Blob([JSON.stringify(value, null, 2)], { type: 'application/json' });
-    var url = URL.createObjectURL(blob);
-    var link = document.createElement('a');
-    link.href = url;
-    link.download = filename || 'export.json';
-    link.style.display = 'none';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setTimeout(function () { URL.revokeObjectURL(url); }, 0);
+    downloadText(filename || 'export.json', JSON.stringify(value, null, 2), 'application/json');
 }
 
 /** Opens a file picker for a JSON file and resolves to its parsed value, or to null when the picker is cancelled. It rejects when the file is not valid JSON or cannot be read. */

@@ -17,9 +17,10 @@ Small functions exported from the bundle for what a plugin otherwise rewrites. E
 ## Usage
 
 ```js
-import { downloadJson, pickJsonFile, errorText, plural, escapeHtml, debounce, generateGuid } from './configurationpage?name=myplugin_stolon.js';
+import { downloadText, downloadJson, pickJsonFile, errorText, plural, escapeHtml, debounce, generateGuid } from './configurationpage?name=myplugin_stolon.js';
 
 downloadJson('channels.json', config.Channels);
+downloadText('peer.conf', configText);
 pickJsonFile().then(function (data) { if (data) { applyImport(data); } },
     function (err) { shared.setStatus('importStatus', err.message, true); });
 shared.saveConfig(config).catch(function (err) {
@@ -59,6 +60,7 @@ The web client upgrades a Jellyfin element when it joins the page, not when it i
 * `plural(count, one, many)` gives the count, a space, and the word. Only a count of exactly 1 takes `one`. `many` defaults to `one` with an "s".
 * `escapeHtml(value)` escapes `&`, `<`, `>`, and both quotes. Null and undefined become an empty string.
 * `debounce(fn, ms)` runs `fn` once calls pause for `ms` (default 300) with the latest arguments. It has `cancel()`.
+* `downloadText(filename, text, type)` saves text as a file, such as a certificate or a WireGuard config, as `text/plain` unless `type` says otherwise, and named "download.txt" when `filename` is empty.
 * `downloadJson(filename, value)` saves a pretty printed JSON file, named "export.json" when `filename` is empty.
 * `pickJsonFile()` opens a file picker. It resolves to the parsed JSON, resolves to `null` when cancelled, and rejects with "The file is not valid JSON." or "The file could not be read.".
 * `generateGuid({ compact })` gives a random version 4 GUID, without dashes when `compact` is true.
@@ -94,6 +96,12 @@ Resolves to the reason a failed request gave, such as the Error of a 400 respons
 <code>function debounce&lt;A extends unknown[]&gt;(fn: (...args: A) =&gt; void, ms?: number): ((...args: A) =&gt; void) &amp; { cancel(): void; }</code>
 
 Returns a function that runs fn once calls have paused for ms milliseconds, with the latest arguments. The returned function has cancel() to drop a pending call.
+
+### `downloadText`
+
+<code>function downloadText(filename: string, text: string, type?: string): void</code>
+
+Saves text as a file through the browser's download, such as a certificate or a WireGuard config.
 
 ### `downloadJson`
 
