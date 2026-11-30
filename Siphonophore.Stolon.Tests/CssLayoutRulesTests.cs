@@ -383,4 +383,23 @@ public class CssLayoutRulesTests
         Assert.Equal("nowrap", Value(RuleFor("record-selector.css", ".stolon-selector-actions .stolon-button"), "white-space"));
         Assert.Equal("100%", Value(RuleFor("record-selector.css", ".stolon-selector-dropdown"), "width"));
     }
+
+    /// <summary>
+    /// A section inside another section's body is indented, and the indent outranks the form rule that zeroes a section's margins.
+    /// True: Public IP and Updates sit indented under DDNS on a config page.
+    /// A section in an indent group takes no more indent, since the group sets it.
+    /// False: the form rule's margin of 0 puts them flush with DDNS, as it once did.
+    /// </summary>
+    [Fact]
+    public void NestedSection_IsIndentedOnAConfigPage()
+    {
+        const string Nested = ".stolon-collapsible-content .stolon-collapsible-section:not(.stolon-panel)";
+        Assert.Equal("var(--stolon-gap-wide) !important", Value(RuleFor("collapsible-section.css", Nested), "margin-left"));
+        Assert.StartsWith("0 0 ", Value(RuleFor("form-fields.css", ".pluginConfigurationPage .stolon-collapsible-section"), "margin"), StringComparison.Ordinal);
+        Assert.True(Compare(Nested, ".pluginConfigurationPage .stolon-collapsible-section") > 0);
+        Assert.True(Compare(Nested, ".stolon-dialog .stolon-collapsible-section") > 0);
+        const string InIndent = ".stolon-collapsible-content .stolon-indent > .stolon-collapsible-section:not(.stolon-panel)";
+        Assert.Equal("0 !important", Value(RuleFor("collapsible-section.css", InIndent), "margin-left"));
+        Assert.True(Compare(InIndent, Nested) > 0);
+    }
 }

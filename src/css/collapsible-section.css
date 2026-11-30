@@ -71,6 +71,19 @@
 .stolon-dialog .stolon-section-content > :last-child { margin-bottom: 0 !important; }
 .stolon-collapsible-content.stolon-collapsed { display: none; }
 
+/* A section inside another section's body sits indented under it, so it reads as part of that section. A framed panel keeps the full width */
+/* Example: <div class="stolon-collapsible-content"><div class="stolon-collapsible-section"></div></div> */
+.stolon-collapsible-content .stolon-collapsible-section:not(.stolon-panel),
+.stolon-section-content .stolon-collapsible-section:not(.stolon-panel) {
+    margin-left: var(--stolon-gap-wide) !important;
+}
+/* An indent group already sets the indent, so a section in one takes no more */
+/* Example: <div class="stolon-collapsible-content"><div class="stolon-indent"><div class="stolon-collapsible-section"></div></div></div> */
+.stolon-collapsible-content .stolon-indent > .stolon-collapsible-section:not(.stolon-panel),
+.stolon-section-content .stolon-indent > .stolon-collapsible-section:not(.stolon-panel) {
+    margin-left: 0 !important;
+}
+
 /* Footer action row inside a section, with a divider above, its buttons and status text centered on one line */
 /* Example: <div class="stolon-collapsible-actions"></div> */
 .stolon-collapsible-actions {

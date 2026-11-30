@@ -23,6 +23,29 @@
         <p>Hidden until the header is pressed.</p>
     </div>
 </div>
+<p class="fieldDescription">A section inside another section's body, indented under it.</p>
+<div class="stolon-collapsible-section">
+    <button type="button" class="stolon-collapsible-header" aria-expanded="true" data-target="ddnsBody">
+        <span class="stolon-collapsible-title">DDNS</span>
+        <span class="stolon-collapsible-icon"></span>
+    </button>
+    <div id="ddnsBody" class="stolon-collapsible-content">
+        <div class="stolon-collapsible-section">
+            <button type="button" class="stolon-collapsible-header" aria-expanded="true" data-target="publicIpBody">
+                <span class="stolon-collapsible-title">Public IP</span>
+                <span class="stolon-collapsible-icon"></span>
+            </button>
+            <div id="publicIpBody" class="stolon-collapsible-content"><p>Fields for finding the public IP.</p></div>
+        </div>
+        <div class="stolon-collapsible-section">
+            <button type="button" class="stolon-collapsible-header stolon-collapsed" aria-expanded="false" data-target="updatesBody">
+                <span class="stolon-collapsible-title">Updates</span>
+                <span class="stolon-collapsible-icon"></span>
+            </button>
+            <div id="updatesBody" class="stolon-collapsible-content stolon-collapsed"><p>Fields for how often it updates.</p></div>
+        </div>
+    </div>
+</div>
 <p class="fieldDescription">Numbered sections, for a form in ordered steps.</p>
 <div class="stolon-collapsible-section stolon-numbered">
     <button type="button" class="stolon-collapsible-header" aria-expanded="true" data-target="stepConnection">
