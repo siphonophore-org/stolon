@@ -1,5 +1,5 @@
 import { classNames } from './lib/class-names.js';
-import { make, listen, runAll, toText, idOf, clear } from './lib/dom.js';
+import { make, listen, runAll, toText, idOf, clear, has } from './lib/dom.js';
 import { formatText } from './translations.js';
 import { createFilteredList } from './filtered-list.js';
 import { buildThumb, SHAPE_ICONS } from './lib/thumb.js';
@@ -9,7 +9,7 @@ import type { ThumbShape, ThumbSource } from './lib/thumb.js';
 import type { Shared, PagedResult } from './types.js';
 import { stolonText } from './lib/stolon-text.js';
 
-/** One column of a paginated table. label is written on each cell as data-label, and image puts a thumbnail of imageShape before the cell's content, from an address or a function that returns an address, a Blob, or a promise of one. */
+/** One column of a paginated table. label is written on each cell as data-label, and image puts a thumbnail of imageShape before the cell's content, from an address or a function that returns an address, a Blob, or a promise of one. imageShape is one shape for every row, or a function that picks each row's. */
 export interface TableColumn<T = any> {
     key: string;
     type?: 'status' | 'custom' | string;
@@ -18,7 +18,7 @@ export interface TableColumn<T = any> {
     className?: unknown;
     hidden?: boolean;
     image?(item: T): ThumbSource;
-    imageShape?: ThumbShape;
+    imageShape?: ThumbShape | ((item: T) => ThumbShape | null | undefined);
 }
 
 /** One option of the filter select. A hidden option starts out of view until setFilterOptionVisible shows it. */
@@ -124,7 +124,7 @@ type TableConfig<T> = Omit<TableOptions<T>, 'pagination' | 'search' | 'emptyStat
  *   containerId   : id of the element the table renders into [required]
  *   endpoint      : path that takes skip, take, search, and filter parameters [required]
  *   rowClass      : function(item, index) returning class names for the row, such as 'stolon-selected' for a row picked elsewhere, set after every draw and refresh through the Filtered List's itemClass [optional]
- *   columns       : [{ key, type: 'status' | 'custom', render(item, value), label, className, hidden, image(item), imageShape }], where label is written on each cell as data-label, and image(item) returns the thumbnail drawn before the cell in imageShape, as an address or a function that returns an address, a Blob, or a promise of one, loaded lazily and freed when its row goes, 'portrait' (default), 'wide', 'square', or 'round' [required]
+ *   columns       : [{ key, type: 'status' | 'custom', render(item, value), label, className, hidden, image(item), imageShape }], where label is written on each cell as data-label, and image(item) returns the thumbnail drawn before the cell in imageShape, as an address or a function that returns an address, a Blob, or a promise of one, loaded lazily and freed when its row goes, and imageShape is 'portrait' (default), 'wide', 'square', or 'round', or imageShape(item) returns one for each row [required]
  *   getDisplayStatus : function(item, value) returning the text of a status column [optional]
  *   getStatusClass   : function(item, value) returning the state class of a status column [optional]
  *   selection     : { enabled, idKey, onSelectionChange(ids) }, where idKey is a property name or a function (default 'id')
@@ -211,7 +211,8 @@ export function createPaginatedTable<T = any>(view: ParentNode, shared: Shared, 
             cell.textContent = toText(value);
         }
         if (col.image) {
-            var shape: ThumbShape = col.imageShape || 'portrait';
+            var picked = typeof col.imageShape === 'function' ? col.imageShape(item) : col.imageShape;
+            var shape: ThumbShape = picked && has(SHAPE_ICONS, picked) ? picked : 'portrait';
             var thumb = buildThumb({ src: col.image(item), icon: SHAPE_ICONS[shape], className: 'stolon-table-thumb stolon-' + shape, lazy: true, whenVisible: true });
             cell.insertBefore(thumb.element, cell.firstChild);
             frees.push(thumb.destroy);

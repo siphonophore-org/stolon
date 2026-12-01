@@ -146,6 +146,14 @@ test('a column with image draws a thumbnail of its shape before the cell', async
     assert.equal(thumb.querySelector('.stolon-thumb-image').getAttribute('src'), '/img/a');
 });
 
+test('a column imageShape function picks each row its own shape, and an unknown answer falls back to portrait', async function () {
+    var shapes = { a: 'wide', b: 'square', c: 'oval' };
+    var t = makeTable({ columns: [{ key: 'name', image: function (item) { return '/img/' + item.id; }, imageShape: function (item) { return shapes[item.id]; } }] }, answerWith(['a', 'b', 'c', 'd']));
+    await t.table.load();
+    var shapeOf = function (thumb) { return ['portrait', 'wide', 'square', 'round'].filter(function (s) { return thumb.classList.contains('stolon-' + s); }); };
+    assert.deepEqual(all(t.body, '.stolon-table-thumb').map(shapeOf), [['wide'], ['square'], ['portrait'], ['portrait']]);
+});
+
 test('createPaginatedTable puts size small or large on data-stolon-size of its wrapper, and leaves it off for medium or no size', function () {
     function wrapper(size) { return makeTable({ size: size }).container.querySelector('.stolon-table-wrapper'); }
     assert.equal(wrapper('small').getAttribute('data-stolon-size'), 'small');

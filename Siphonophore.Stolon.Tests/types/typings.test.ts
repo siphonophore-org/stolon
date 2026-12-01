@@ -92,6 +92,7 @@ B.createRepeater({ fields: [{ key: 'name', label: 'Name' }], addSize: 'medium' }
 B.createRepeater({ fields: [{ key: 'name', label: 'Name' }], addSize: 'huge' });
 B.createRecordList({ items: [{ title: 'Disk', aside: document.createElement('div'), asideFill: true }] });
 B.createPaginatedTable<Row>(view, shared, { containerId: 'rows', endpoint: 'Rows', columns: [{ key: 'name' }], emptyState: { message: 'No rows yet.', filteredMessage: 'No rows match.' } });
+B.createPaginatedTable<Row>(view, shared, { containerId: 'rows', endpoint: 'Rows', columns: [{ key: 'name', image: function (r) { return '/img/' + r.name; }, imageShape: function (r) { return r.name === 'ep' ? 'wide' : 'portrait'; } }] });
 B.createOrderedList<Row>({ render: function (row: Row) { return row.name; } });
 B.createOverflowMenu({});
 B.createPagination({ pageSize: 25, onChange: function (value) { return value.skip + value.take; } });
