@@ -13,10 +13,11 @@ Namespace each entry type under the plugin, for example `MyPlugin.SyncCompleted`
 ```csharp
 if (_services.GetService<ActivityLogger>() is { } activity)
 {
+    var language = StolonTranslations.ServerLanguage(_config);
     _ = activity.LogAndWaitAsync(
-        "Sync Needs an Earlier Update First",
-        "MyPlugin.SyncAttention",
-        ex.Message,
+        StolonTranslations.Get("MyPlugin.SyncBlocked", language),
+        "MyPlugin.SyncBlocked",
+        ActivityText.Sentence(StolonTranslations.Format("MyPlugin.SyncBlockedOverview", language, library, server)),
         LogLevel.Error);
 }
 ```

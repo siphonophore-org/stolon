@@ -67,7 +67,7 @@ public sealed record ActivityTally(int Total, IReadOnlyDictionary<string, int> S
 /// </summary>
 /// <remarks>
 /// Summaries are written once no event has arrived for the quiet spell, and at least once per longest spell while events keep coming.
-/// Whatever is waiting is written on dispose. The timer callback runs each outcome's <c>Overview</c> delegate with no exception guard.
+/// Whatever is waiting is written on dispose. When an <c>Overview</c> delegate throws on the timer, the failure goes to the server log and the server keeps running.
 /// </remarks>
 public sealed class ActivitySummary : IDisposable
 {
@@ -140,7 +140,7 @@ public sealed class ActivitySummary : IDisposable
 
             var left = _firstAt + _longest - now;
             var due = left < _quiet ? (left < TimeSpan.Zero ? TimeSpan.Zero : left) : _quiet;
-            _timer ??= new Timer(_ => Flush(), null, Timeout.Infinite, Timeout.Infinite);
+            _timer ??= new Timer(_ => FlushOnTimer(), null, Timeout.Infinite, Timeout.Infinite);
             _timer.Change(due, Timeout.InfiniteTimeSpan);
         }
     }
@@ -183,6 +183,19 @@ public sealed class ActivitySummary : IDisposable
                 outcome.Type,
                 ActivityText.Sentence(outcome.LanguageOverview(counted, language)),
                 outcome.Severity);
+        }
+    }
+
+    // A throw on a timer thread would end Jellyfin's process, so the timer's flush is guarded.
+    private void FlushOnTimer()
+    {
+        try
+        {
+            Flush();
+        }
+        catch (Exception ex)
+        {
+            _logger.ReportSummaryFailure(ex);
         }
     }
 

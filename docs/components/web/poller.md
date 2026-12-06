@@ -23,7 +23,7 @@ Use `page.createPoller` so `stop` is registered for `viewhide`. Call `poller.sto
 
 * The handle is `{ start(immediate), stop, isRunning }`. `start()` ticks at once unless `immediate` is `false`, then ticks every `intervalMs` (default 3000).
 * `start` and `stop` are idempotent.
-* With `pauseWhenHidden: true` a tick is skipped while `document.hidden` is true, and one tick runs at once when the page becomes visible again.
+* A tick is skipped while `document.hidden` is true, and one tick runs at once when the page becomes visible again. Pass `pauseWhenHidden: false` only for a poll that must run in a hidden tab.
 
 ## Gotchas
 

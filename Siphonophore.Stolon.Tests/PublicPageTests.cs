@@ -60,6 +60,31 @@ public sealed class PublicPageTests : IDisposable
     }
 
     /// <summary>
+    /// The favicon is read once for a build of the web client, and read again when the web client changes.
+    /// True: an anonymous caller cannot make every request read the disk, and a new web client still shows its own icon.
+    /// False: each request would read two files, or the icon would stay stale after an upgrade.
+    /// </summary>
+    [Fact]
+    public void Favicon_ReadsOncePerWebClientBuild()
+    {
+        var icon = Path.Join(_dir, "favicon.ico");
+        File.WriteAllBytes(icon, new byte[] { 1 });
+        File.WriteAllText(Path.Join(_dir, "index.html"), "<html></html>");
+        var paths = Substitute.For<IServerApplicationPaths>();
+        paths.WebPath.Returns(_dir);
+
+        var first = Assert.IsType<FileContentResult>(PublicPage.Favicon(paths, new DefaultHttpContext().Response));
+        File.WriteAllBytes(icon, new byte[] { 2 });
+        var cached = Assert.IsType<FileContentResult>(PublicPage.Favicon(paths, new DefaultHttpContext().Response));
+        File.SetLastWriteTimeUtc(Path.Join(_dir, "index.html"), DateTime.UtcNow.AddMinutes(1));
+        var fresh = Assert.IsType<FileContentResult>(PublicPage.Favicon(paths, new DefaultHttpContext().Response));
+
+        Assert.Equal(new byte[] { 1 }, first.FileContents);
+        Assert.Equal(new byte[] { 1 }, cached.FileContents);
+        Assert.Equal(new byte[] { 2 }, fresh.FileContents);
+    }
+
+    /// <summary>
     /// A web client with no favicon gives a not found result.
     /// True: the browser gets a clean 404.
     /// False: a missing folder would throw.

@@ -24,6 +24,31 @@ public class ActivitySummaryTests
     }
 
     /// <summary>
+    /// An overview that throws while the timer writes the summary goes to the server log as a warning.
+    /// True: a plugin's faulty overview costs one summary and leaves the server running.
+    /// False: the throw would reach the timer thread and end Jellyfin's process.
+    /// </summary>
+    [Fact]
+    public async Task TimerFlush_OverviewThrows_LogsWarning()
+    {
+        var log = new WarningLog();
+        var manager = Substitute.For<IActivityManager>();
+        manager.CreateAsync(Arg.Any<ActivityLog>()).Returns(Task.CompletedTask);
+        var logger = new ActivityLogger(manager, log);
+        var broken = new ActivityOutcome("Test.Broken", "Broken", _ => throw new InvalidOperationException("broken overview"));
+        using var summary = new ActivitySummary(logger, TimeSpan.FromMilliseconds(10));
+
+        summary.Add(broken, "source-a");
+        for (var waited = 0; waited < 5000 && log.Warnings.IsEmpty; waited += 20)
+        {
+            await Task.Delay(20);
+        }
+
+        Assert.True(log.Warnings.TryPeek(out var warning));
+        Assert.IsType<InvalidOperationException>(warning);
+    }
+
+    /// <summary>
     /// Events for one outcome become one entry when flushed, named by their count, and nothing is written for an outcome that had no events.
     /// True: a busy run leaves one line per outcome.
     /// False: the log would fill with a line per item, or with empty summaries.
@@ -168,5 +193,23 @@ public class ActivitySummaryTests
         Assert.Equal("En-us", entries[0].ShortOverview);
         Assert.Equal("2 things done", entries[1].Name);
         Assert.Equal("en-us", synced.Overview(new ActivityTally(1, new Dictionary<string, int>(), new Dictionary<string, int>())));
+    }
+
+    private sealed class WarningLog : ILogger<ActivityLogger>
+    {
+        public ConcurrentQueue<Exception?> Warnings { get; } = new();
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (logLevel == LogLevel.Warning)
+            {
+                Warnings.Enqueue(exception);
+            }
+        }
     }
 }

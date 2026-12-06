@@ -74,7 +74,7 @@ public class CircuitBreakerTests
         var breaker = new CircuitBreaker(logger, "provider", failureThreshold: 1);
         breaker.RecordFailure("boom");
 
-        var message = Assert.Single(logger.Messages, m => m.Contains("OPEN", StringComparison.Ordinal));
+        var message = Assert.Single(logger.Messages, m => m.Contains("opened", StringComparison.Ordinal));
         Assert.DoesNotContain("Sync", message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("provider", message, StringComparison.Ordinal);
     }

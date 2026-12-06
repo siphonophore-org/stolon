@@ -666,6 +666,41 @@ public class StolonNotifierTests
     private const string ReceiverPrivate = "q1dXpw3UpT5VOmu_cf_v6ih07Aems3njxI-JWgLcM94";
     private const string ReceiverAuth = "BTBZMqHH6r4Tts7J_aSIgg";
 
+    /// <summary>
+    /// Background sends past the waiting limit are dropped, and every send under it still goes out once the wait clears.
+    /// True: a flood of sends holds a bounded amount of memory and delivers what it kept.
+    /// False: a plugin that sends in a busy loop could pile up tasks without end.
+    /// </summary>
+    [Fact]
+    public async Task Send_PastWaitingLimit_DropsTheRest()
+    {
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var posts = 0;
+        var notifier = Notifier(
+            Handler(async _ =>
+            {
+                await gate.Task.ConfigureAwait(false);
+                Interlocked.Increment(ref posts);
+                return new HttpResponseMessage(HttpStatusCode.OK);
+            }),
+            out _);
+        var hook = new NotifyDestination { Channel = NotifyChannel.Webhook, Url = HookUrl, Enabled = true };
+
+        for (var i = 0; i < StolonNotifier.MaxWaitingInBackground + 5; i++)
+        {
+            notifier.Send(new[] { hook }, Sample());
+        }
+
+        gate.SetResult();
+        for (var waited = 0; waited < 10000 && Volatile.Read(ref posts) < StolonNotifier.MaxWaitingInBackground; waited += 20)
+        {
+            await Task.Delay(20);
+        }
+
+        await Task.Delay(200);
+        Assert.Equal(StolonNotifier.MaxWaitingInBackground, Volatile.Read(ref posts));
+    }
+
     private static StolonNotifier Notifier(StubHandler handler, out SecretProtector secrets, int retries = 2)
         => Notifier(handler, out secrets, retries, out _);
 

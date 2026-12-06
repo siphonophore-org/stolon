@@ -109,7 +109,7 @@ public static class StableSecretProtection
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or InvalidOperationException)
             {
                 // A key store the host will not give us is not fatal, so the caller falls back to plaintext.
-                logger.LogWarning(ex, "Could not initialize plugin-managed Data Protection keys at {Path}; secrets will be stored in plaintext.", keyDirectory);
+                logger.LogWarning(ex, "Could not set up the Data Protection keys at {Path}, so secrets are stored in plain text", keyDirectory);
                 return null;
             }
             finally

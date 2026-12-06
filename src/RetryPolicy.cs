@@ -32,7 +32,7 @@ public static class RetryPolicy
     /// <typeparam name="T">The type the operation returns.</typeparam>
     /// <param name="operation">The work to run. It receives the cancellation token.</param>
     /// <param name="maxRetries">How many times to retry after the first attempt. 0 runs the operation once.</param>
-    /// <param name="logger">The logger for retry warnings and the final error.</param>
+    /// <param name="logger">The logger for each retry, at Debug. The last failure is thrown for the caller to log.</param>
     /// <param name="operationName">The name of the operation, used in log lines.</param>
     /// <param name="cancellationToken">The cancellation token. Cancelling it stops the operation and the waits, and the cancellation propagates.</param>
     /// <returns>The value the operation returned.</returns>
@@ -59,16 +59,14 @@ public static class RetryPolicy
             {
                 attempt++;
 
+                // The caller catches what is thrown and logs it once, so giving up logs nothing here.
                 if (attempt > maxRetries)
                 {
-                    logger.LogError(ex, "{Operation} failed after {Attempts} attempts", operationName, attempt);
                     throw;
                 }
 
                 var delay = CalculateDelay(attempt);
-                logger.LogWarning(
-                    "{Operation} failed (attempt {Attempt}/{MaxRetries}), retrying in {Delay}ms: {Error}",
-                    operationName, attempt, maxRetries + 1, delay, ex.Message);
+                logger.LogDebug(ex, "Retrying {Operation} in {Delay} ms after attempt {Attempt} of {Attempts}", operationName, delay, attempt, maxRetries + 1);
 
                 await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
             }
@@ -82,7 +80,7 @@ public static class RetryPolicy
     /// </summary>
     /// <param name="operation">The work to run. It receives the cancellation token.</param>
     /// <param name="maxRetries">How many times to retry after the first attempt. 0 runs the operation once.</param>
-    /// <param name="logger">The logger for retry warnings and the final error.</param>
+    /// <param name="logger">The logger for each retry, at Debug. The last failure is thrown for the caller to log.</param>
     /// <param name="operationName">The name of the operation, used in log lines.</param>
     /// <param name="cancellationToken">The cancellation token. Cancelling it stops the operation and the waits, and the cancellation propagates.</param>
     /// <returns>A task that completes when the operation succeeds.</returns>

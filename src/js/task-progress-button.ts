@@ -101,9 +101,10 @@ export function pollTaskProgress(btn: HTMLButtonElement, taskKey: string, label:
         }
     }
 
-    // Poll as a safety net: fast when polling is the only source, slow to reconcile the socket.
+    // Poll as a safety net: fast when polling is the only source, slow to reconcile the socket. A hidden tab skips its polls.
     poll = setInterval(function () {
         if (Date.now() - startedAt > 30 * 60 * 1000) { finish(); return; }
+        if (typeof document !== 'undefined' && document.hidden) return;
         ApiClient!.getScheduledTasks().then(function (tasks) {
             apply(tasks.find(function (t: ScheduledTaskInfo) { return t.Key === taskKey; }));
         }).catch(function () { /* transient, try again next tick */ });

@@ -118,8 +118,8 @@ public class CircuitBreaker
         {
             if (_consecutiveFailures > 0 || _circuitOpenedAt != null)
             {
-                _logger.LogInformation(
-                    "Circuit breaker for {Service} reset after successful operation",
+                _logger.LogDebug(
+                    "Circuit breaker for {Service} closed after a call succeeded",
                     _serviceName);
             }
 
@@ -142,21 +142,20 @@ public class CircuitBreaker
             {
                 _circuitOpenedAt = _timeProvider.GetUtcNow();
                 _logger.LogWarning(
-                    "Circuit breaker OPEN for {Service}: {Failures} consecutive failures. " +
-                    "Calls will pause for {Cooldown} minutes. Last error: {Error}",
+                    "Circuit breaker for {Service} opened after {Failures} failures in a row, so calls pause for {Cooldown} minutes, last error {Error}",
                     _serviceName,
                     _consecutiveFailures,
                     _cooldownPeriod.TotalMinutes,
-                    errorMessage ?? "Unknown");
+                    FormatUtilities.SanitizeForLog(errorMessage ?? "Unknown"));
             }
             else if (_circuitOpenedAt == null)
             {
                 _logger.LogDebug(
-                    "Circuit breaker for {Service}: failure {Current}/{Threshold}. Error: {Error}",
+                    "Circuit breaker for {Service} counted failure {Current} of {Threshold}, error {Error}",
                     _serviceName,
                     _consecutiveFailures,
                     _failureThreshold,
-                    errorMessage ?? "Unknown");
+                    FormatUtilities.SanitizeForLog(errorMessage ?? "Unknown"));
             }
         }
     }

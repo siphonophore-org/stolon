@@ -97,7 +97,7 @@ Every word Stolon's components and helpers show comes from translations, such as
 * Stolon uses a Jellyfin string wherever Jellyfin has the words, such as `ButtonCancel` for "Cancel", so they arrive in every language Jellyfin has. A plugin that declares the same key builds it in once, from the plugin's source, in the plugin's `Case`, else in Stolon's case.
 * Stolon's other words are its own strings, in US English and sentence case. Their keys start with `Stolon.`, such as `Stolon.LoadMore`, so they never meet a plugin's key. A plugin key that starts with `Stolon.` fails with `STOL021`.
 * A component reads its text from the page's current translations when it is built. Load the translations before building components, and a component shows US English when none are loaded.
-* An option still replaces any default, such as `loadMoreText` or `cancelText`.
+* An option still replaces any default, such as `cancelText`.
 * A `Stolon.` key has a string in every plugin, so `StolonTranslations.Get("Stolon.LoadMore", language)` and `t.tr('Stolon.LoadMore')` read it too.
 
 ## Casing

@@ -166,12 +166,30 @@ test('a poller with pauseWhenHidden skips ticks while the page is hidden and tic
     }
 });
 
-test('a poller without pauseWhenHidden keeps ticking while the page is hidden', async function () {
+test('a poller with no options skips ticks while the page is hidden', async function () {
     mock.timers.enable({ apis: ['setInterval'] });
     try {
         var calls = 0;
         dom.document.hidden = true;
         var poller = shared.createPoller(function () { calls++; }, 1000);
+        poller.start();
+        mock.timers.tick(3000);
+        await flush();
+        assert.equal(calls, 0);
+        poller.stop();
+        assert.equal((dom.document.listeners.visibilitychange || []).length, 0);
+    } finally {
+        dom.document.hidden = false;
+        mock.timers.reset();
+    }
+});
+
+test('a poller with pauseWhenHidden false keeps ticking while the page is hidden', async function () {
+    mock.timers.enable({ apis: ['setInterval'] });
+    try {
+        var calls = 0;
+        dom.document.hidden = true;
+        var poller = shared.createPoller(function () { calls++; }, 1000, { pauseWhenHidden: false });
         poller.start();
         await flush();
         mock.timers.tick(1000);
@@ -337,6 +355,33 @@ test('runScheduledTask starts the task found by its key, then follows it on the 
         handle.cancel();
         assert.equal(btn.disabled, false);
     } finally {
+        timers.reset();
+        delete globalThis.ApiClient;
+    }
+});
+
+test('pollTaskProgress skips its polls while the page is hidden and polls again once it shows', async function () {
+    var asked = 0;
+    var timers = mock.timers;
+    timers.enable({ apis: ['setInterval'] });
+    globalThis.ApiClient = {
+        getScheduledTasks: function () { asked++; return Promise.resolve([{ Id: 't1', Key: 'MyTask', State: 'Running', CurrentProgressPercentage: 10 }]); }
+    };
+    try {
+        var btn = dom.el('button', {}, [dom.el('span')]);
+        dom.document.hidden = true;
+        var handle = shared.pollTaskProgress(btn, 'MyTask', 'Scan');
+        timers.tick(3000);
+        await flush();
+        assert.equal(asked, 0);
+
+        dom.document.hidden = false;
+        timers.tick(1000);
+        await flush();
+        assert.equal(asked, 1);
+        handle.cancel();
+    } finally {
+        dom.document.hidden = false;
         timers.reset();
         delete globalThis.ApiClient;
     }

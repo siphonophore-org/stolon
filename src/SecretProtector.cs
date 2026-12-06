@@ -53,7 +53,7 @@ public sealed class SecretProtector
         _protector = dataProtection?.CreateProtector(purpose);
         if (_protector is null)
         {
-            _logger.LogWarning("Data Protection is unavailable; secrets for {Purpose} will remain in plaintext at rest.", purpose);
+            _logger.LogWarning("Data Protection is unavailable, so secrets for {Purpose} stay in plain text at rest", purpose);
         }
     }
 
@@ -103,7 +103,7 @@ public sealed class SecretProtector
         }
         catch (CryptographicException ex)
         {
-            _logger.LogWarning(ex, "Failed to decrypt a stored secret; the protection key may have changed.");
+            _logger.LogWarning(ex, "Could not decrypt a stored secret, so the protection key may have changed");
             return string.Empty;
         }
     }

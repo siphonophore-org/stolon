@@ -154,7 +154,7 @@ var result = await RetryPolicy.ExecuteWithRetryAsync(
 
 * The wait before retry n is 1000 ms times 2 to the power n minus 1, capped at 30000 ms, then jittered by up to a quarter either way.
 * Transient means an `HttpRequestException` with no status or with 408, 429, 500, 502, 503, or 504, a timeout, an `IOException` that is not a missing file, folder, or drive or a path that is too long, a `SocketException`, or any exception wrapping one of these. Everything else is rethrown on the first occurrence.
-* Each retry logs a warning, and running out of retries logs an error and rethrows the original exception.
+* Each retry logs at Debug. Running out of retries rethrows the original exception and logs nothing, so the caller logs it once.
 * A `maxRetries` below zero never runs the operation and throws `InvalidOperationException`.
 * `logger` is not null-checked and is used only when a failure happens.
 

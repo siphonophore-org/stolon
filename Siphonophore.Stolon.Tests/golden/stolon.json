@@ -392,7 +392,7 @@
     "pie-chart": 6308,
     "pill-group": 423,
     "placeholder-hint": 3153,
-    "poller": 716,
+    "poller": 720,
     "preview-frame": 3931,
     "progress-ring": 1504,
     "prompt-sidecar": 2386,
@@ -422,7 +422,7 @@
     "sub-tabs": 3216,
     "tabs": 164,
     "tag-input": 2967,
-    "task-progress-button": 2773,
+    "task-progress-button": 2811,
     "time-range-field": 2758,
     "timeline": 2517,
     "toast": 2808,
@@ -440,5 +440,5 @@
     "web-push": 5309,
     "world-map": 7205
   },
-  "bytes": 644258
+  "bytes": 644300
 }

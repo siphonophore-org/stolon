@@ -85,6 +85,13 @@ public sealed class ActivityLogger
         return text.Length > MaxTextLength ? text[..MaxTextLength] : text;
     }
 
+    /// <summary>
+    /// Records in the server log that a summary could not be written, for a caller that has no logger of its own.
+    /// </summary>
+    /// <param name="exception">What went wrong.</param>
+    internal void ReportSummaryFailure(Exception exception)
+        => _logger.LogWarning(exception, "Could not write an activity summary");
+
     private async Task WriteCoreAsync(string name, string type, string? overview, LogLevel severity, Guid userId)
     {
         try

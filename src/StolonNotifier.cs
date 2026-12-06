@@ -21,13 +21,19 @@ namespace Siphonophore.Stolon;
 /// </summary>
 /// <remarks>
 /// Posts go through <see cref="StolonHttp"/> with up to two retries for a failure that may pass, and at most
-/// <see cref="MaxConcurrentSends"/> destinations are sent to at once across the plugin. A Jellyfin message for someone with no device
+/// <see cref="MaxConcurrentSends"/> destinations are sent to at once across the plugin. At most <see cref="MaxWaitingInBackground"/>
+/// background sends wait at once, and one past it is dropped. A Jellyfin message for someone with no device
 /// online is kept by the <see cref="INotifyHeldStore"/> and shown by <see cref="ReleaseHeldAsync"/> once one comes online.
 /// </remarks>
 public sealed class StolonNotifier
 {
     /// <summary>The most destinations the plugin sends to at once, so a burst of updates never opens a connection for each.</summary>
     public const int MaxConcurrentSends = 4;
+
+    /// <summary>
+    /// The most background sends that wait at once across the plugin. A send past it is dropped, with one warning in the server log.
+    /// </summary>
+    public const int MaxWaitingInBackground = 1000;
 
     /// <summary>How long a Jellyfin message shows, in milliseconds.</summary>
     public const int MessageTimeoutMs = 15000;
@@ -51,6 +57,9 @@ public sealed class StolonNotifier
 
     // The plugin's one notifier sends in the background without anyone waiting, so the limit is kept for the process.
     private static readonly SemaphoreSlim _sending = new(MaxConcurrentSends, MaxConcurrentSends);
+
+    private static int _waitingInBackground;
+    private static int _droppedWarned;
 
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ISessionManager _sessionManager;
@@ -133,6 +142,18 @@ public sealed class StolonNotifier
     {
         ArgumentNullException.ThrowIfNull(destinations);
         ArgumentNullException.ThrowIfNull(messageFor);
+        if (Interlocked.Increment(ref _waitingInBackground) > MaxWaitingInBackground)
+        {
+            Interlocked.Decrement(ref _waitingInBackground);
+            // One warning for each run of drops keeps a flood of sends from flooding the log too.
+            if (Interlocked.Exchange(ref _droppedWarned, 1) == 0)
+            {
+                _logger.LogWarning("Too many notifications are waiting to send, so new ones are dropped until the wait clears");
+            }
+
+            return;
+        }
+
         _ = SendInBackgroundAsync(destinations.ToList(), messageFor);
     }
 
@@ -612,6 +633,13 @@ public sealed class StolonNotifier
         {
             // Sent in the background, where nothing else would see it fail.
             _logger.LogWarning(ex, "Sending a notification failed");
+        }
+        finally
+        {
+            if (Interlocked.Decrement(ref _waitingInBackground) == 0)
+            {
+                Interlocked.Exchange(ref _droppedWarned, 0);
+            }
         }
     }
 

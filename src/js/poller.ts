@@ -5,12 +5,12 @@ import type { Poller, PollerOptions } from './types.js';
  *
  * @param fn function run on each tick, which may return a promise
  * @param intervalMs milliseconds between ticks (default 3000)
- * @param opts { pauseWhenHidden } [optional]
+ * @param opts { pauseWhenHidden (default true) } [optional]
  */
 export function createPoller(fn: () => unknown, intervalMs?: number, opts?: PollerOptions): Poller {
     var timer: ReturnType<typeof setInterval> | null = null;
     var inFlight = false;
-    var pauseWhenHidden = !!(opts && opts.pauseWhenHidden);
+    var pauseWhenHidden = !(opts && opts.pauseWhenHidden === false);
     function tick() {
         if (inFlight) return;
         inFlight = true;
@@ -19,7 +19,7 @@ export function createPoller(fn: () => unknown, intervalMs?: number, opts?: Poll
             .catch(function () { /* transient, try again next tick */ })
             .then(function () { inFlight = false; });
     }
-    // A hidden tab skips its ticks when pauseWhenHidden is set.
+    // A hidden tab skips its ticks unless pauseWhenHidden is false.
     function scheduled() {
         if (pauseWhenHidden && document.hidden) return;
         tick();

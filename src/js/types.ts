@@ -48,7 +48,7 @@ export interface Poller {
     isRunning(): boolean;
 }
 
-/** pauseWhenHidden skips ticks while the browser tab is hidden. */
+/** pauseWhenHidden skips ticks while the browser tab is hidden. It is true unless set to false. */
 export interface PollerOptions {
     pauseWhenHidden?: boolean;
 }

@@ -18,6 +18,7 @@ var preview = StolonNotifier.Preview(destination, message);
 * A failed send is a `NotifyResult` with a sentence, never an exception. Only the caller's cancelled token throws.
 * A list skips a destination that is off. One destination is sent to whether it is on or not, for a test.
 * At most `MaxConcurrentSends`, which is 4, destinations are sent to at once across the plugin.
+* At most `MaxWaitingInBackground`, which is 1000, background sends from `Send` wait at once across the plugin. One past it is dropped, with one warning in the server log for each run of drops.
 * A failure that may pass, such as no answer, 429, or 503, is tried again up to two times, with a wait that grows. A refused address is never tried again.
 * Posts go through the factory's `HttpClientName` client, which `AddBaseNotifier` registers to follow no redirect, so a redirect comes back as the answer and a webhook's headers never reach another host.
 * Posts use `StolonHttp`'s own check by default, which reaches the local network. Set `WebhookGuard` for a strict guard, such as `SsrfGuard.PublicOnly`.
