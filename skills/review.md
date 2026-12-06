@@ -42,6 +42,7 @@ The check to run on your own changes before you call them done. People and AI as
 * [ ] Every new or changed string passes the [style checklist](style.md#checklist).
 * [ ] Every term matches [glossary.md](glossary.md). A new term was added there first.
 * [ ] Names follow [style.md](style.md#naming).
+* [ ] Every word a person reads comes from a key and passes the [translations checklist](translations.md#checklist).
 
 ## Components
 
@@ -70,6 +71,8 @@ Each item matches a rule in [style.md](style.md) or [code.md](code.md#the-compon
 * [ ] Inline comments sit only above branches and say why.
 * [ ] No commented out code, TODO, or debug output.
 * [ ] The [security](code.md#security) rules hold.
+* [ ] The [Inside Jellyfin](code.md#inside-jellyfin) rules hold. No helper starts work on its own or grows without a limit.
+* [ ] Activity log helpers and server log lines pass the [logging checklist](logging.md#checklist).
 * [ ] The C# builds with no warning under strict analyzers.
 * [ ] The TypeScript passes `tsc` in strict mode, uses only syntax that erases to plain JS, and follows the `var` and `function` style of the file.
 * [ ] Every new export is named in `src/js/index.ts`, with its `Options` and `Handle` interfaces documented.

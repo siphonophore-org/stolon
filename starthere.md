@@ -18,6 +18,9 @@ Each guide in [skills](skills/) covers one kind of work. Read the guide that mat
 | [skills/documentation.md](skills/documentation.md) | Write or change the README, the docs site, a component page, or a preview. |
 | [skills/review.md](skills/review.md) | Call any change done. |
 | [skills/release.md](skills/release.md) | Cut a release. |
+| [skills/branches.md](skills/branches.md) | Commit or push, or see how a change reaches the plugins. |
+| [skills/translations.md](skills/translations.md) | Add or change a string a person reads. |
+| [skills/logging.md](skills/logging.md) | Change an activity log helper or write a server log line. |
 
 A task that touches several areas needs every matching guide. A new component, for example, needs the glossary, style, code, testing, documentation, and review guides.
 

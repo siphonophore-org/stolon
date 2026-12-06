@@ -77,7 +77,7 @@ Run the checks and tests after a bump, and build a plugin against a local pack.
 4. **Consumer build.** Build at least one plugin that uses the changed components against the local pack, per [testing.md](testing.md#consumer-build). Build one with strict analyzers.
 5. **Docs.** The README and the [component pages](documentation.md#the-component-pages) describe this release, and `mkdocs build --strict` passes.
 6. **Gallery.** Every component changed since the last tag looks right in the [gallery](testing.md#the-gallery) at desktop, tablet, and phone width, and the [layout audit](testing.md#the-layout-audit) returns an empty list at each.
-7. **Branch.** The commit to release is pushed to `main`, since the workflow releases the commit it starts on and refuses to run from any other branch.
+7. **Branch.** The commit to release is pushed to `main`, since the workflow releases the commit it starts on and refuses to run from any other branch. See [branches.md](branches.md).
 
 ## Start the Release
 

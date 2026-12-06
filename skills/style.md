@@ -373,7 +373,7 @@ These rules apply to every string Stolon ships, including default labels, templa
 
 Every string Stolon ships is in sentence case, as Jellyfin's are. A button, a dialog title, a badge, a column header, and an activity name read "Last sync", and a message reads "Saved.". Keep acronyms and names as written, such as "URL" and "Jellyfin". A Jellyfin string Stolon uses keeps Jellyfin's words, written in sentence case in English with `"case": "sentence"` in `strings/jellyfin.json` where Jellyfin's are in title case.
 
-`TextCase` and `titleCase` and `sentenceCase` hold the rules. Headings in the docs and the guides stay in Title Case, per [documentation.md](documentation.md#headings).
+`TextCase` and `titleCase` and `sentenceCase` hold the rules. Headings in the docs and the guides stay in Title Case, per [documentation.md](documentation.md#headings). See [translations.md](translations.md#casing) for the casing list. An activity entry's name and overview follow [logging.md](logging.md#activity-log).
 
 ### Words to Use
 
@@ -392,7 +392,7 @@ Every string Stolon ships is in sentence case, as Jellyfin's are. A button, a di
 
 * A default label is an option the caller can replace. A new default needs an option.
 * A default label is one of Stolon's own strings, read with `stolonText(key)` when the component is built, never a literal. Use a Jellyfin string where Jellyfin has the words, and add its key to `BASE_TEXT` in `src/js/lib/stolon-text.ts` and to `strings/jellyfin.json`. Otherwise add a `Stolon.` key to `BASE_TEXT` and `strings/en-us.json`. The tests check the two agree.
-* Text Stolon's C# writes for a person, such as a refusal, is written with `StolonTranslations.Text(key, english)`, with the same key in `strings/en-us.json`.
+* Text Stolon's C# writes for a person, such as a refusal, is written with `StolonTranslations.Text(key, english)`, with the same key in `strings/en-us.json`. See [translations.md](translations.md#add-a-string).
 * A label filled into Stolon's text, such as a column's, a filter's, or a field's, goes through `fillLabel` or `labelText` in `src/js/lib/stolon-text.ts`, so it reads in sentence case for its place, such as "All runs". A row's own value, such as a file or library name, is data and stays as written.
 * A placeholder shows a valid example, never an instruction.
 * A confirm names its action. Its title is the action, and its button repeats the verb, never "OK" or "Yes".

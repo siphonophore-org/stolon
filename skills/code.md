@@ -12,7 +12,7 @@ Stolon holds what two plugins could share unchanged.
 * The sources are strict TypeScript. There is no `.js` source, and `tsconfig.json` includes only `src/js/**/*.ts`, so a `.js` file there is never type checked or bundled.
 * Every value a component takes from the CSS scales comes from `src/css/design-tokens.css`: sizes, fonts, pads, icons, lines, fields, gaps, chevrons, radii, shadows, layers, and colors.
 * Never add a file to a folder with a numeric prefix. Ordering never matters.
-* Never add a runtime dependency. The package has no runtime assembly, so everything compiles into the plugin and can use only what a Jellyfin plugin already references. The translations task in `tasks/` runs only inside MSBuild while a plugin builds, and never reaches the plugin.
+* Never add a runtime dependency. The package has no runtime assembly, so everything compiles into the plugin and can use only what a Jellyfin plugin already references. The translations task in `tasks/` runs only inside MSBuild while a plugin builds, and never reaches the plugin. See [translations.md](translations.md).
 
 ## The Component Model
 
@@ -194,7 +194,7 @@ The code is compiled into each plugin, and every plugin sets `Nullable`, `TreatW
 * Guard public arguments with `ArgumentNullException.ThrowIfNull` or `ArgumentException.ThrowIfNullOrEmpty`.
 * Catch a specific exception, or filter with `when`. Let `OperationCanceledException` pass when the token was cancelled.
 * Never throw from a helper whose contract is not to throw, such as `StolonHttp.SendAsync` on a network fault and `ActivityLogger.Log`.
-* Log through `ILogger` with static message templates. Pass untrusted text through `FormatUtilities.SanitizeForLog`.
+* Log through `ILogger` with static message templates. Pass untrusted text through `FormatUtilities.SanitizeForLog`. See [logging.md](logging.md#server-log).
 
 ## TypeScript Conventions
 
@@ -216,6 +216,27 @@ The code is compiled into each plugin, and every plugin sets `Nullable`, `TreatW
 ## CSS Conventions
 
 See [style.md](style.md). In short, tokens for every size, space, rounding, shadow, layer, and color, modifiers for state, one file per component, a core's shared look in the file that owns it, a plain fallback before `color-mix()`, no `:has()` for a rule an older engine needs, and the two line comment above every component.
+
+## Inside Jellyfin
+
+Every helper runs inside each plugin, inside Jellyfin's process. A slow or stuck helper slows every plugin that takes it and every stream on the server. These rules keep each helper's cost small and bounded, so a plugin built on Stolon can keep its own Inside Jellyfin rules. See [profiling.md](profiling.md) to measure a cost.
+
+### C# Helpers
+
+* Never block on a task with `.Result`, `.Wait()`, or `GetAwaiter().GetResult()`, and never call `Thread.Sleep`.
+* Never start a thread, timer, or task when a type is built or registered. A helper does work only when a plugin calls it or starts it, so a plugin's tool that is off costs nothing.
+* A hosted service in Stolon, such as `NotifyHeldWatcher`, stops on its token and on `StopAsync`, and leaves no task behind.
+* A fire and forget method, such as `ActivityLogger.Log`, catches and logs its own failure, so the task it discards never fails unobserved.
+* Bound every queue, cache, buffer, and degree of parallelism a helper holds, and let the caller set the limit when one size does not fit every plugin.
+* Never cache across runs without a way to clear it. Prefer `PerRunLookup` for one run's answers.
+* `StolonHttp` sends through the plugin's `IHttpClientFactory` and caps every body. Never add a helper that builds an `HttpClient` per call or reads a body without a cap.
+* A helper that copies a stream copies it in chunks, with a timeout for a stall. Never read a whole file or body into memory.
+
+### Web Components
+
+* A component that polls or ticks does so only while its page is shown and the browser tab is visible. Timers of one kind share one clock, as Relative Time does.
+* `destroy()` releases every listener, observer, timer, and request a component holds.
+* A table or list asks the server for one page at a time, never for the whole list.
 
 ## Security
 
@@ -255,4 +276,5 @@ Every change has a test. See [testing.md](testing.md) for each layer and how to 
 * [ ] No commented out code, TODO, or debug output.
 * [ ] The code builds with no warning under a plugin's strict analyzers, and `tsc` passes in strict mode.
 * [ ] The [security](#security) rules hold.
+* [ ] The [Inside Jellyfin](#inside-jellyfin) rules hold. No helper starts work on its own or grows without a limit.
 * [ ] Every changed file has tests that pass, per [testing.md](testing.md).
