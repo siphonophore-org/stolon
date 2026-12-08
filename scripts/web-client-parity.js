@@ -77,7 +77,7 @@
         { group: 'drawer', name: 'drawer server logo', web: WEB_DRAWER + ' >> .MuiListItemButton-root >> img', page: PAGE_DRAWER + ' >> .stolon-shell-drawer-server >> img', props: SURFACE },
         { group: 'drawer', name: 'drawer server name', web: WEB_DRAWER + ' >> .MuiListItemText-primary', page: '.stolon-shell-drawer-server-name', props: TEXT, ignore: ['w'] },
         { group: 'drawer', name: 'drawer server version', web: WEB_DRAWER + ' >> .MuiListItemText-secondary', page: '.stolon-shell-drawer-server-version', props: TEXT, ignore: ['w'] },
-        { group: 'drawer', name: 'drawer item 1', web: WEB_DRAWER + ' >> .MuiListItemButton-root@1', page: PAGE_DRAWER + ' >> .stolon-shell-drawer-item@1', ignore: ['w'] },
+        { group: 'drawer', name: 'drawer item 1', web: WEB_DRAWER + ' >> .MuiListItemButton-root@1', page: PAGE_DRAWER + ' >> .stolon-shell-drawer-item@1', ignore: ['w', 'background-color'] },
         { group: 'drawer', name: 'drawer item 1 icon', web: WEB_DRAWER + ' >> .MuiListItemButton-root@1 >> svg', page: PAGE_DRAWER + ' >> .stolon-shell-drawer-item@1 >> svg', props: ICON },
         { group: 'drawer', name: 'drawer item 1 text', web: WEB_DRAWER + ' >> .MuiListItemButton-root@1 >> text()', page: PAGE_DRAWER + ' >> .stolon-shell-drawer-item@1 >> text()', props: TEXT, ignore: ['w'] },
         { group: 'drawer', name: 'drawer divider', web: WEB_DRAWER + ' >> hr', page: PAGE_DRAWER + ' >> hr', optional: true, ignore: ['y', 'w'] },

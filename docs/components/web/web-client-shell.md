@@ -229,6 +229,7 @@ The built in probe groups are `appBar`, `userMenu`, `drawer`, `details`, `dialog
 * The palette the page script writes covers the web client's own six themes. A theme a server adds gets the dark palette under its own stylesheet.
 * The shell's script shows keyboard focus on the web client's buttons and links, which its stylesheets turn off, dims a disabled `emby-button` and checkbox, and lets the details page's `mainDetailButtons` wrap onto a second line on a narrow screen.
 * The body carries `dir` as well as the document, as the web client sets both. Its stylesheets place the details page's ribbon beside the poster by a `[dir]` element under the layout class.
+* The menus and drawer size their icons in `rem`, as Material UI does, so they follow the web client's 93% root font. A menu opens under its button in the document, as Material UI's does, and scrolls with the page.
 * The avatar shows the viewer's picture only when they have one, so a viewer with none never makes the page ask for a missing image.
 * Sign out ends the session on the server and forgets it in the web client's storage, as the web client's own sign out does, then opens the web client.
 

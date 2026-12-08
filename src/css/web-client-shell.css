@@ -52,7 +52,7 @@
     margin: 0;
     padding: calc(var(--stolon-shell-unit) * 1.5);
     border: 0;
-    border-radius: var(--stolon-radius-round);
+    border-radius: 50%;
     background: transparent;
     color: inherit;
     cursor: pointer;
@@ -140,7 +140,7 @@
     height: var(--stolon-shell-avatar);
     padding: 0;
     border: 0;
-    border-radius: var(--stolon-radius-round);
+    border-radius: 50%;
     overflow: hidden;
     background: var(--stolon-shell-avatar-bg);
     color: var(--stolon-fg);
@@ -152,10 +152,9 @@
 /* A menu, the user menu or the libraries that do not fit the bar, as Material UI's menu: it grows in from its corner */
 /* Example: <div class="MuiMenu-paper stolon-shell-menu"><ul role="menu"><li role="none"><a class="stolon-shell-menu-item" role="menuitem" href="web/#/mypreferencesmenu"><span class="stolon-shell-menu-icon"><svg></svg></span><span>Settings</span></a></li></ul></div> */
 .stolon-shell-menu {
-    position: fixed;
+    position: absolute;
     z-index: var(--stolon-shell-layer-menu);
     max-width: calc(100vw - var(--stolon-shell-unit) * 4);
-    padding: var(--stolon-shell-unit) 0;
     border-radius: var(--stolon-radius-small);
     color: var(--stolon-fg);
     background-color: var(--stolon-surface);
@@ -166,7 +165,7 @@
 }
 .stolon-shell-menu.stolon-shell-nav-menu { transform-origin: top left; }
 .stolon-shell-menu.stolon-shell-growing { opacity: 0; transform: scale(0.75, 0.5625); }
-.stolon-shell-menu ul { list-style: none; margin: 0; padding: 0; }
+.stolon-shell-menu ul { list-style: none; margin: 0; padding: var(--stolon-shell-unit) 0; }
 .stolon-shell-menu-item {
     display: flex;
     align-items: center;
@@ -189,8 +188,8 @@
 .stolon-shell-menu-item:hover { background-color: var(--stolon-shell-hover); }
 .stolon-shell-menu-item:focus-visible { background-color: var(--stolon-shell-focus); outline: 0; }
 .stolon-shell-menu-icon { display: inline-flex; flex-shrink: 0; min-width: calc(var(--stolon-shell-unit) * 4.5); color: var(--stolon-shell-icon-color); }
-.stolon-shell-menu-icon > svg { width: var(--stolon-shell-icon); height: var(--stolon-shell-icon); fill: currentColor; }
-.stolon-shell-menu-icon > .material-icons { width: var(--stolon-shell-icon); height: var(--stolon-shell-icon); overflow: hidden; font-size: var(--stolon-shell-icon); }
+.stolon-shell-menu-icon > svg { width: var(--stolon-shell-icon-list); height: var(--stolon-shell-icon-list); fill: currentColor; }
+.stolon-shell-menu-icon > .material-icons { width: var(--stolon-shell-icon-list); height: var(--stolon-shell-icon-list); overflow: hidden; font-size: var(--stolon-shell-icon-list); }
 .stolon-shell-menu-divider > hr,
 .stolon-shell-divider { margin: var(--stolon-shell-unit) 0; border: 0; border-bottom: 1px solid var(--stolon-shell-divider); }
 .stolon-shell-divider { margin: 0; }
@@ -206,7 +205,7 @@
     box-sizing: border-box;
     max-width: calc(100vw - var(--stolon-shell-unit) * 7);
     padding-top: env(safe-area-inset-top);
-    padding-bottom: calc(var(--stolon-shell-unit) * 8);
+    padding-bottom: 4.2rem;
     overflow-x: hidden;
     overflow-y: auto;
     outline: 0;
@@ -243,7 +242,6 @@
     padding: var(--stolon-shell-unit) calc(var(--stolon-shell-unit) * 2);
     color: inherit;
     font-size: var(--stolon-shell-font);
-    line-height: 1.5;
     text-decoration: none;
     white-space: nowrap;
 }
@@ -252,9 +250,9 @@
     .stolon-shell-drawer-item:hover { background-color: var(--stolon-shell-hover); }
 }
 .stolon-shell-drawer-icon { display: inline-flex; flex-shrink: 0; min-width: calc(var(--stolon-shell-unit) * 4.5); color: var(--stolon-shell-icon-color); }
-.stolon-shell-drawer-icon > svg { width: var(--stolon-shell-icon); height: var(--stolon-shell-icon); fill: currentColor; }
-.stolon-shell-drawer-icon > .material-icons { width: var(--stolon-shell-icon); height: var(--stolon-shell-icon); overflow: hidden; font-size: var(--stolon-shell-icon); }
-.stolon-shell-drawer-text { flex: 1 1 auto; min-width: 0; margin: calc(var(--stolon-shell-unit) / 2) 0; overflow: hidden; text-overflow: ellipsis; }
+.stolon-shell-drawer-icon > svg { width: var(--stolon-shell-icon-list); height: var(--stolon-shell-icon-list); fill: currentColor; }
+.stolon-shell-drawer-icon > .material-icons { width: var(--stolon-shell-icon-list); height: var(--stolon-shell-icon-list); overflow: hidden; font-size: var(--stolon-shell-icon-list); }
+.stolon-shell-drawer-text { flex: 1 1 auto; min-width: 0; margin: calc(var(--stolon-shell-unit) / 2) 0; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; }
 .stolon-shell-drawer-subheader {
     padding: 0 calc(var(--stolon-shell-unit) * 2);
     color: var(--stolon-shell-text-secondary);
@@ -263,6 +261,7 @@
     line-height: var(--stolon-shell-bar);
 }
 .stolon-shell-drawer-server .stolon-shell-drawer-icon { min-width: calc(var(--stolon-shell-unit) * 7); }
+.stolon-shell-drawer-server .stolon-shell-drawer-text { margin: calc(var(--stolon-shell-unit) * 0.75) 0; }
 .stolon-shell-drawer-server .stolon-shell-drawer-icon > img { width: 2.5rem; height: 2.5rem; object-fit: contain; }
 .stolon-shell-drawer-server-name { display: block; font-size: var(--stolon-shell-font-title); font-weight: 500; line-height: 1.6; overflow: hidden; text-overflow: ellipsis; }
 .stolon-shell-drawer-server-version { display: block; color: var(--stolon-shell-text-secondary); font-size: var(--stolon-shell-font-small); line-height: 1.43; }

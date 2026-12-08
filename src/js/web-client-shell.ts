@@ -418,9 +418,9 @@ export function startWebClientShell(options?: WebClientShellOptions): Promise<We
     // ---------- menus ----------
     function openMenu(menu: HTMLElement, button: HTMLElement, alignRight: boolean): void {
         var r = button.getBoundingClientRect();
-        menu.style.top = r.bottom + 'px';
-        if (alignRight) { menu.style.right = Math.max(0, root.clientWidth - r.right) + 'px'; menu.style.left = ''; }
-        else { menu.style.left = r.left + 'px'; menu.style.right = ''; }
+        menu.style.top = (r.bottom + window.scrollY) + 'px';
+        if (alignRight) { menu.style.right = Math.max(0, root.clientWidth - r.right - window.scrollX) + 'px'; menu.style.left = ''; }
+        else { menu.style.left = (r.left + window.scrollX) + 'px'; menu.style.right = ''; }
         menu.classList.add('stolon-shell-growing');
         menu.hidden = false;
         void menu.offsetWidth;
