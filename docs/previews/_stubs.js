@@ -88,6 +88,8 @@
                 TITLE: encode(options.mark || 'Jellyfin'),
                 FAVICON: '',
                 MANIFEST: '',
+                TOUCH_ICON: '',
+                THEME_COLOR: '<meta name="theme-color" content="#202020" />',
                 WEB_CLIENT: '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/material-design-icons-iconfont@6.7.0/dist/material-design-icons.min.css" />',
                 FONTS: '',
                 STYLESHEET: './base/stolon.css',

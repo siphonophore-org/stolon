@@ -78,6 +78,9 @@ public sealed class HostedPage
     private const string SignedOutColumnClasses = "standalonePage padded-left padded-right padded-bottom-page";
     private const string SignedOutFormClasses = "readOnlyContent margin-auto-x";
 
+    // The bar color the web client's page gives the browser, for a web client that sets none.
+    private const string DefaultThemeColor = "#202020";
+
     private readonly HostedPageContent _content;
 
     /// <summary>
@@ -137,6 +140,12 @@ public sealed class HostedPage
     /// <c>null</c> for none. A web client shell page links it, so a browser offers to install the page as an app.
     /// </summary>
     public string? Manifest { get; init; }
+
+    /// <summary>
+    /// Gets the address of the icon a phone shows for a web client shell page on its home screen, relative to the server root, such as
+    /// <c>myplugin/icon-180.png</c>, or <c>null</c> for the web client's own touch icon.
+    /// </summary>
+    public string? TouchIcon { get; init; }
 
     /// <summary>
     /// Gets the users a <see cref="HostedPageAccess.SelectedUsers"/> page admits, read again on every check so a change to the plugin's
@@ -410,6 +419,8 @@ public sealed class HostedPage
             ["TITLE"] = WebUtility.HtmlEncode(Title ?? server),
             ["FAVICON"] = faviconHref is null ? string.Empty : "<link rel=\"icon\" href=\"web/" + WebUtility.HtmlEncode(faviconHref) + "\" />",
             ["MANIFEST"] = string.IsNullOrEmpty(Manifest) ? string.Empty : "<link rel=\"manifest\" href=\"" + WebUtility.HtmlEncode(Manifest) + "\" />",
+            ["TOUCH_ICON"] = TouchIconLink(shell.TouchIconHref),
+            ["THEME_COLOR"] = "<meta name=\"theme-color\" content=\"" + WebUtility.HtmlEncode(shell.ThemeColor ?? DefaultThemeColor) + "\" />",
             ["WEB_CLIENT"] = web.ToString().TrimEnd(),
             ["FONTS"] = shell.Fonts.Length == 0 ? string.Empty : "<style>" + shell.Fonts.Replace("</", "<\\/", StringComparison.Ordinal) + "</style>",
             ["STYLESHEET"] = WebUtility.HtmlEncode(SharedPage("css")),
@@ -422,6 +433,13 @@ public sealed class HostedPage
             ["OPTIONS"] = ScriptOptions(),
             ["CONTENT"] = notFound || gate is not null ? string.Empty : TemplateLoader.FillText(_content.Html, Encode(values))
         });
+    }
+
+    // The touch icon link: the plugin's own, else the web client's, else none.
+    private string TouchIconLink(string? webClientIcon)
+    {
+        var href = !string.IsNullOrEmpty(TouchIcon) ? TouchIcon : webClientIcon is null ? null : "web/" + webClientIcon;
+        return href is null ? string.Empty : "<link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"" + WebUtility.HtmlEncode(href) + "\" />";
     }
 
     // The web client's Noto Sans faces alone, for the user page, whose own font stack names them. Its font stacks are left out,

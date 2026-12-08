@@ -19,9 +19,16 @@ export interface WebClientMenuItem {
     select?: () => void;
 }
 
-/** What startWebClientShell takes: the user page's options, the plugin's own user menu entries, and whether a status page follows the viewer's sign-in. */
+/** Where the bar's search button goes: a link with href, relative to the server root, or select for a search the page answers itself. */
+export interface WebClientSearch {
+    href?: string;
+    select?: () => void;
+}
+
+/** What startWebClientShell takes: the user page's options, the plugin's own user menu entries, the bar's search button, and whether a status page follows the viewer's sign-in. */
 export interface WebClientShellOptions extends UserPageOptions {
     menuItems?: WebClientMenuItem[];
+    search?: WebClientSearch | false;
     follow?: boolean;
 }
 
@@ -321,6 +328,7 @@ export function stopWebClientShell(): void {
  * @param options {
  *   translations       : address of the plugin's translations relative to the server root [optional]
  *   menuItems          : the plugin's own user menu entries, after Settings [optional]
+ *   search             : where the bar's search button goes, or false for none (default the web client's search)
  *   follow             : false keeps a status page signed out, even with the viewer's sign-in in this browser (default true)
  *   signInMessage      : the sentence on the sign in screen for a viewer who is not signed in (default 'Sign in to Jellyfin to open this page.')
  *   notFoundMessage    : the sentence on the not found screen (default 'This is not the page you are looking for.')
@@ -371,10 +379,27 @@ export function startWebClientShell(options?: WebClientShellOptions): Promise<We
     var nav = element('.stolon-shell-nav');
     var navMenu = element('#stolon-shell-nav-menu');
     var userMenu = element('#stolon-shell-user-menu');
+    var search = element('.stolon-shell-search');
     var home = element('.stolon-shell-drawer-home');
     if (home) home.textContent = stolonText('Home');
     if (drawerButton) { drawerButton.setAttribute('title', stolonText('MenuOpen')); drawerButton.setAttribute('aria-label', stolonText('MenuOpen')); }
     if (avatar) { avatar.setAttribute('title', stolonText('UserMenu')); avatar.setAttribute('aria-label', stolonText('UserMenu')); }
+
+    // The content's bar rows, such as a list page's title and filters, move into the bar under its toolbar, as the web client's
+    // library pages carry theirs, and the page under the bar starts below them.
+    if (bar) {
+        Array.prototype.forEach.call(document.querySelectorAll('.stolon-shell-content [data-stolon-bar-row]'), function (row: HTMLElement) {
+            ['MuiToolbar-root', 'MuiToolbar-dense', 'padded-left', 'padded-right', 'stolon-shell-toolbar', 'stolon-shell-bar-row'].forEach(function (c) { row.classList.add(c); });
+            bar!.appendChild(row);
+        });
+        var syncHeight = function () { root.style.setProperty('--stolon-shell-header', bar!.offsetHeight + 'px'); };
+        syncHeight();
+        if (typeof ResizeObserver === 'function') {
+            var sizes = new ResizeObserver(syncHeight);
+            sizes.observe(bar);
+            cleanups.push(function () { sizes.disconnect(); });
+        }
+    }
 
     // Clear at the top of the page and the theme's bar color once it scrolls, as the web client's bar.
     function syncBar(): void { if (bar) bar.classList.toggle('stolon-shell-scrolled', (window.scrollY || 0) > 0); }
@@ -567,6 +592,15 @@ export function startWebClientShell(options?: WebClientShellOptions): Promise<We
         }
         fillUserMenu(session, user);
         if (drawerButton) drawerButton.hidden = false;
+        if (search && opts.search !== false) {
+            var where = opts.search || {};
+            if (where.href) search.setAttribute('href', where.href);
+            search.setAttribute('title', stolonText('Search'));
+            search.setAttribute('aria-label', stolonText('Search'));
+            var choose = where.select;
+            if (choose) on(search, 'click', function (e: Event) { e.preventDefault(); choose!(); });
+            search.hidden = false;
+        }
     }
 
     // Each stored sign-in is tried in turn. The first the server still knows moves the page into the signed in shell, and none

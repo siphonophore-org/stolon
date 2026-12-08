@@ -138,6 +138,7 @@ function frame(access) {
     var parts = {
         bar: el('header', { class: 'stolon-shell-bar' }),
         drawerButton: el('button', { class: 'stolon-shell-drawer-button', hidden: true }),
+        search: el('a', { class: 'stolon-shell-search', href: 'web/#/search', hidden: true }),
         avatar: el('button', { class: 'stolon-shell-avatar', hidden: true }),
         nav: el('nav', { class: 'stolon-shell-nav', hidden: true }),
         navMenu: el('div', { id: 'stolon-shell-nav-menu', hidden: true }, [el('ul')]),
@@ -192,6 +193,65 @@ test('a signed in viewer gets their avatar, their user menu, their libraries, an
     assert.ok(document.documentElement.classList.contains('layout-desktop'));
     assert.ok(document.querySelector('#stolon-shell-branding'));
     session.destroy();
+});
+
+test('a signed in viewer gets the search button, to the web client\'s search by default', async function () {
+    var parts = frame('user');
+    globalThis.localStorage = store({ jellyfin_credentials: JSON.stringify({ Servers: [{ Id: SERVER, AccessToken: TOKEN, UserId: USER }] }) });
+    serve(false);
+    var session = await startWebClientShell();
+    await settle();
+    assert.equal(parts.search.hidden, false);
+    assert.equal(parts.search.getAttribute('href'), 'web/#/search');
+    assert.equal(parts.search.getAttribute('aria-label'), 'Search');
+    session.destroy();
+});
+
+test('the search button goes where the page says, or the page answers it, or it stays hidden', async function () {
+    var parts = frame('user');
+    globalThis.localStorage = store({ jellyfin_credentials: JSON.stringify({ Servers: [{ Id: SERVER, AccessToken: TOKEN, UserId: USER }] }) });
+    serve(false);
+    var picked = 0;
+    var session = await startWebClientShell({ search: { href: 'myplugin/#/search', select: function () { picked++; } } });
+    await settle();
+    assert.equal(parts.search.getAttribute('href'), 'myplugin/#/search');
+    parts.search.click();
+    assert.equal(picked, 1);
+    session.destroy();
+
+    dom = installFakeDom();
+    resetUserPage();
+    resetWebClientShell();
+    parts = frame('user');
+    globalThis.localStorage = store({ jellyfin_credentials: JSON.stringify({ Servers: [{ Id: SERVER, AccessToken: TOKEN, UserId: USER }] }) });
+    serve(false);
+    session = await startWebClientShell({ search: false });
+    await settle();
+    assert.equal(parts.search.hidden, true);
+    session.destroy();
+});
+
+test('a signed out viewer gets no search button', async function () {
+    var parts = frame('user');
+    globalThis.localStorage = store({});
+    serve(false);
+    startWebClientShell();
+    await settle();
+    assert.equal(parts.search.hidden, true);
+});
+
+test('the content\'s bar rows move into the bar as toolbars, and the page under the bar starts below them', async function () {
+    var parts = frame('user');
+    var row = dom.el('div', { 'data-stolon-bar-row': '' }, [dom.el('h1', { class: 'appPageTitle' })]);
+    parts.content.appendChild(row);
+    globalThis.localStorage = store({});
+    serve(false);
+    startWebClientShell();
+    await settle();
+    assert.equal(row.parentNode, parts.bar);
+    assert.ok(row.classList.contains('stolon-shell-toolbar'));
+    assert.ok(row.classList.contains('stolon-shell-bar-row'));
+    assert.ok(document.documentElement.style.getPropertyValue('--stolon-shell-header').endsWith('px'));
 });
 
 test('a viewer who is not an administrator gets no administrator entries', async function () {

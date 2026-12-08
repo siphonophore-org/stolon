@@ -98,6 +98,61 @@ public sealed class WebClientShellTests : IDisposable
     }
 
     /// <summary>
+    /// The touch icon and the bar color are read from the web client's page, and an icon outside its folder or a color that is not
+    /// hex is left out.
+    /// True: a shell page on a phone's home screen and in its browser bar looks like the web client.
+    /// False: the home screen would show a blank icon, or a crafted color would reach the page.
+    /// </summary>
+    [Fact]
+    public void TouchIconAndThemeColor_AreReadFromTheWebClient()
+    {
+        WebClient();
+        File.WriteAllText(Path.Join(_dir, "touchicon.5.png"), "x");
+        const string Page = "<link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"touchicon.5.png\"><meta id=\"themeColor\" name=\"theme-color\" content=\"#202020\">";
+
+        Assert.Equal("touchicon.5.png", WebClientAssets.TouchIconHref(_dir, Page));
+        Assert.Equal("#202020", WebClientAssets.ThemeColor(Page));
+        Assert.Null(WebClientAssets.TouchIconHref(_dir, "<link rel=\"apple-touch-icon\" href=\"../secret.png\">"));
+        Assert.Null(WebClientAssets.ThemeColor("<meta name=\"theme-color\" content=\"red;x\">"));
+    }
+
+    /// <summary>
+    /// A shell page links the plugin's touch icon when it names one, else the web client's, and always sets a bar color.
+    /// True: a page installed to a phone shows its own icon, and the browser bar matches the web client.
+    /// False: every plugin page would show the same icon, or the browser bar would stay white.
+    /// </summary>
+    [Fact]
+    public void RenderShell_LinksTheTouchIconAndBarColor()
+    {
+        var shell = WebClientShellAssets.None with { TouchIconHref = "touchicon.5.png", ThemeColor = "#101010" };
+        var own = new HostedPage("myplugin", HostedPageAccess.User, HostedPageContent.Template("status")) { Frame = HostedPageFrame.WebClient, TouchIcon = "myplugin/icon-180.png" };
+        var plain = new HostedPage("myplugin", HostedPageAccess.User, HostedPageContent.Template("status")) { Frame = HostedPageFrame.WebClient };
+
+        var mine = own.RenderShell(new PathString("/myplugin/"), "Den", null, "en-us", null, shell, null, null);
+        var theirs = plain.RenderShell(new PathString("/myplugin/"), "Den", null, "en-us", null, shell, null, null);
+        var none = plain.RenderShell(new PathString("/myplugin/"), "Den", null, "en-us", null, WebClientShellAssets.None, null, null);
+
+        Assert.Contains("<link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"myplugin/icon-180.png\" />", mine, StringComparison.Ordinal);
+        Assert.Contains("<link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"web/touchicon.5.png\" />", theirs, StringComparison.Ordinal);
+        Assert.Contains("<meta name=\"theme-color\" content=\"#101010\" />", theirs, StringComparison.Ordinal);
+        Assert.DoesNotContain("apple-touch-icon", none, StringComparison.Ordinal);
+        Assert.Contains("<meta name=\"theme-color\" content=\"#202020\" />", none, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The bar holds the search button, hidden until the page script shows it to a signed in viewer.
+    /// True: a shell page has the web client's search button.
+    /// False: a signed out viewer would see a search they cannot use, or nobody would see one.
+    /// </summary>
+    [Fact]
+    public void Template_HoldsTheHiddenSearchButton()
+    {
+        var html = TemplateLoader.Load("webclient");
+
+        Assert.Contains("class=\"paper-icon-button-light stolon-shell-icon-button stolon-shell-search\" href=\"web/#/search\" hidden", html, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// The theme script keeps a theme name to letters, digits, hyphens, and underscores before it writes it into an address.
     /// True: a stored setting cannot break out of the theme's link.
     /// False: a crafted setting could load a stylesheet from anywhere.

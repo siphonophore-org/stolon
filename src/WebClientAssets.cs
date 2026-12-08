@@ -108,7 +108,11 @@ internal static partial class WebClientAssets
             }
 
             var html = File.ReadAllText(index);
-            var found = new WebClientShellAssets(root, stamp, Stylesheets(root, html), Fonts(root), IndexStyle(html), LogoHref(root), Fingerprint(html));
+            var found = new WebClientShellAssets(root, stamp, Stylesheets(root, html), Fonts(root), IndexStyle(html), LogoHref(root), Fingerprint(html))
+            {
+                TouchIconHref = TouchIconHref(root, html),
+                ThemeColor = ThemeColor(html)
+            };
             lock (Gate)
             {
                 _shell = found;
@@ -292,6 +296,29 @@ internal static partial class WebClientAssets
     }
 
     /// <summary>
+    /// Picks the touch icon the web client's page links, the icon a phone shows for it on the home screen.
+    /// </summary>
+    /// <param name="root">The web client's folder, as a full path.</param>
+    /// <param name="indexHtml">The web client's <c>index.html</c>.</param>
+    /// <returns>The address relative to the web folder, or <c>null</c> when it links none inside it.</returns>
+    internal static string? TouchIconHref(string root, string indexHtml)
+    {
+        var match = TouchIconLinkPattern().Match(indexHtml);
+        return match.Success ? Inside(root, match.Groups[1].Value) : null;
+    }
+
+    /// <summary>
+    /// Reads the bar color the web client's page gives the browser, a hex color such as <c>#202020</c>.
+    /// </summary>
+    /// <param name="indexHtml">The web client's <c>index.html</c>.</param>
+    /// <returns>The color, or <c>null</c> when it sets none or sets one that is not a hex color.</returns>
+    internal static string? ThemeColor(string indexHtml)
+    {
+        var match = ThemeColorPattern().Match(indexHtml);
+        return match.Success ? match.Groups[1].Value : null;
+    }
+
+    /// <summary>
     /// A short fingerprint of a web client build, from its <c>index.html</c>, which names every bundle by its content hash.
     /// </summary>
     /// <param name="indexHtml">The web client's <c>index.html</c>.</param>
@@ -381,6 +408,12 @@ internal static partial class WebClientAssets
     [GeneratedRegex("rel=\"(?:shortcut )?icon\"[^>]*href=\"([^\"]+)\"", RegexOptions.IgnoreCase)]
     private static partial Regex IconLinkPattern();
 
+    [GeneratedRegex("<link[^>]*rel=\"apple-touch-icon\"[^>]*href=\"([^\"]+)\"", RegexOptions.IgnoreCase)]
+    private static partial Regex TouchIconLinkPattern();
+
+    [GeneratedRegex("<meta[^>]*name=\"theme-color\"[^>]*content=\"(#[0-9A-Fa-f]{3,8})\"", RegexOptions.IgnoreCase)]
+    private static partial Regex ThemeColorPattern();
+
     [GeneratedRegex("<link[^>]*href=\"([^\"]+\\.css(?:\\?[^\"]*)?)\"", RegexOptions.IgnoreCase)]
     private static partial Regex StylesheetPattern();
 
@@ -417,6 +450,12 @@ internal static partial class WebClientAssets
 /// <param name="Fingerprint">The build's fingerprint, or empty.</param>
 internal sealed record WebClientShellAssets(string Root, long Stamp, IReadOnlyList<string> Stylesheets, string Fonts, string IndexStyle, string? LogoHref, string Fingerprint)
 {
+    /// <summary>Gets the touch icon the web client's page links, relative to the web folder, or <c>null</c>.</summary>
+    internal string? TouchIconHref { get; init; }
+
+    /// <summary>Gets the bar color the web client's page gives the browser, or <c>null</c>.</summary>
+    internal string? ThemeColor { get; init; }
+
     /// <summary>Gets the answer for a server with no web client.</summary>
     internal static WebClientShellAssets None { get; } = new(string.Empty, 0L, [], string.Empty, string.Empty, null, string.Empty);
 }

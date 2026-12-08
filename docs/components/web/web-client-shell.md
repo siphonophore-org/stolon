@@ -34,7 +34,8 @@ private static readonly HostedPage Page = new("myplugin", HostedPageAccess.User,
 <script type="module">
 const base = await import('./web/configurationpage?name=myplugin_stolon.js');
 const session = await base.startWebClientShell({
-    menuItems: [{ text: 'Alerts', icon: 'Notifications', select: function () { openAlerts(); } }]
+    menuItems: [{ text: 'Alerts', icon: 'Notifications', select: function () { openAlerts(); } }],
+    search: { href: 'myplugin/#/search' }
 });
 if (session) {
     const answer = await session.request('MyPlugin/Things');
@@ -52,11 +53,21 @@ if (session) {
 The frame, which `HostedPage` writes:
 
 * `stolon-shell` on the body, with the web client's page backdrop behind the content.
-* `stolon-shell-bar`, the web client's app bar on Jellyfin's `skinHeader`, with the server's name and logo, the libraries in `stolon-shell-nav`, and the viewer's avatar in `stolon-shell-end`.
+* `stolon-shell-bar`, the web client's app bar on Jellyfin's `skinHeader`, with the server's name and logo, the libraries in `stolon-shell-nav`, and the search button and the viewer's avatar in `stolon-shell-end`.
 * `stolon-shell-menu`, the user menu and the libraries that do not fit the bar, and `stolon-shell-drawer`, which takes over below 900px.
 * `stolon-shell-main`, under the bar, stacked over the web client's fixed background as its own pages are, with `stolon-shell-column` and `stolon-shell-form` around the sign in card's gate and `stolon-shell-content`, the plugin's content.
 
+The search button shows for a signed in viewer and opens the web client's search. `search` sends it to the page's own search, with `href` for a link relative to the server root or `select` for a search the page answers itself, and `false` leaves it out.
+
 The bar's entries are Favorites, the menu links of the web client's `config.json`, the page's own entry, named by `Mark` and `MarkIcon` unless a menu link points at the page, and the viewer's libraries. As many show as fit the width, and the rest go under More, as the web client lays them out. The user menu has Profile and Settings, the plugin's `menuItems`, Dashboard and Metadata manager for an administrator, Quick Connect when the server has it on, and Sign out.
+
+### Bar Rows
+
+An element in the content with `data-stolon-bar-row` moves into the bar as a second toolbar row, such as a list page's title, count, and filters, as the web client's library pages carry theirs. The shell gives it the web client's toolbar classes and `stolon-shell-bar-row`, and keeps `--stolon-shell-header` on the root at the bar's height, which `stolon-shell-main` starts below. Hide a row with `hidden` while its page is not shown. The signed out frame shows no rows.
+
+```html
+<div data-stolon-bar-row hidden id="list-bar"><div class="appPageTitleBox"><h1 class="appPageTitle">Movies</h1></div></div>
+```
 
 ### Access
 
@@ -260,11 +271,13 @@ Starts a page HostedPage serves in the web client shell. It follows the viewer's
 | Option | Type | What it does |
 | :--- | :--- | :--- |
 | `menuItems` | <code>WebClientMenuItem[]</code> | the plugin's own user menu entries, after Settings [optional] |
+| `search` | <code>WebClientSearch &#124; false</code> | where the bar's search button goes, or false for none (default the web client's search) |
 | `follow` | <code>boolean</code> | false keeps a status page signed out, even with the viewer's sign-in in this browser (default true) |
 
 | Type | What it is |
 | :--- | :--- |
 | `WebClientMenuItem` | An entry a plugin adds to the user menu, after Settings: a link with href, or select for one the page answers itself. |
+| `WebClientSearch` | Where the bar's search button goes: a link with href, relative to the server root, or select for a search the page answers itself. |
 | `WebClientShellSession` | What startWebClientShell resolves to: the viewer's session, a toast in the web client's look, and destroy, which stops the shell's listeners and every answer still on its way. |
 | `WebClientTheme` | A theme of the web client's config.json. |
 | `WebClientLook` | What applyWebClientLook applied: the theme, and whether the server's and the viewer's custom CSS are on the page. |
@@ -273,6 +286,7 @@ Starts a page HostedPage serves in the web client shell. It follows the viewer's
 | :--- | :--- |
 | `stolon-shell` | A page in the web client shell, laid out as the web client's pages are, its look from the web client's own stylesheets |
 | `stolon-shell-bar` | The app bar, fixed at the top, clear until the page scrolls and then the theme's bar color, as the web client's |
+| `stolon-shell-bar-row` | A bar row of the page's own, such as a list page's title and filters, under the bar's toolbar, as the web client's library pages carry theirs |
 | `stolon-shell-icon-button` | The bar's round icon button, such as the drawer's menu button |
 | `stolon-shell-server` | The server's name and logo, a link to the web client's home, as Material UI's large text button |
 | `stolon-shell-nav` | The libraries in the bar, Favorites, the menu links, and the viewer's libraries, as Material UI's text buttons, the page it is on in the accent |

@@ -34,6 +34,12 @@
 }
 .stolon-shell-toolbar > * { flex-shrink: 0; }
 
+/* A bar row of the page's own, such as a list page's title and filters, under the bar's toolbar, as the web client's library pages carry theirs */
+/* Example: <header class="stolon-shell-bar"><div class="stolon-shell-toolbar"></div><div class="MuiToolbar-root stolon-shell-toolbar stolon-shell-bar-row" data-stolon-bar-row><h1 class="appPageTitle">Movies</h1></div></header> */
+.stolon-shell-bar-row { padding-top: 0; }
+.stolon-shell-bar-row[hidden],
+.stolon-shell-icon-button[hidden] { display: none; }
+
 /* The bar's round icon button, such as the drawer's menu button */
 /* Example: <button class="paper-icon-button-light stolon-shell-icon-button" aria-label="Open menu"><svg></svg></button> */
 .stolon-shell-icon-button {
@@ -278,7 +284,7 @@
 .stolon-shell-main {
     position: relative;
     display: block;
-    padding-top: calc(var(--stolon-shell-bar) + env(safe-area-inset-top));
+    padding-top: var(--stolon-shell-header, calc(var(--stolon-shell-bar) + env(safe-area-inset-top)));
 }
 .stolon-shell-gate {
     max-width: calc(var(--stolon-size-large) * 11);
@@ -298,6 +304,7 @@
 .stolon-shell-signed-out .stolon-shell-toolbar > .stolon-shell-drawer-button,
 .stolon-shell-signed-out .stolon-shell-nav,
 .stolon-shell-signed-out .stolon-shell-end,
+.stolon-shell-signed-out .stolon-shell-bar-row,
 .stolon-shell-signed-out .stolon-shell-menu,
 .stolon-shell-signed-out .stolon-shell-drawer,
 .stolon-shell-signed-out .stolon-shell-scrim { display: none; }
