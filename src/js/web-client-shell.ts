@@ -417,12 +417,15 @@ export function startWebClientShell(options?: WebClientShellOptions): Promise<We
 
     // ---------- menus ----------
     function openMenu(menu: HTMLElement, button: HTMLElement, alignRight: boolean): void {
+        // Placed as Material UI's popover places it: by its left edge, kept 16px inside the window, and on whole pixels
         var r = button.getBoundingClientRect();
-        menu.style.top = (r.bottom + window.scrollY) + 'px';
-        if (alignRight) { menu.style.right = Math.max(0, root.clientWidth - r.right - window.scrollX) + 'px'; menu.style.left = ''; }
-        else { menu.style.left = (r.left + window.scrollX) + 'px'; menu.style.right = ''; }
         menu.classList.add('stolon-shell-growing');
         menu.hidden = false;
+        var margin = 16;
+        var left = alignRight ? r.right - menu.offsetWidth : r.left;
+        left = Math.max(margin, Math.min(left, root.clientWidth - menu.offsetWidth - margin));
+        menu.style.top = (Math.round(r.bottom) + window.scrollY) + 'px';
+        menu.style.left = (Math.round(left) + window.scrollX) + 'px';
         void menu.offsetWidth;
         menu.classList.remove('stolon-shell-growing');
         button.setAttribute('aria-expanded', 'true');
