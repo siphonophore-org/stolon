@@ -172,7 +172,7 @@ The shell follows every way an administrator or a viewer changes the web client'
 * `data-theme` on the root names the theme, and the page script sets the palette variables the web client's Material UI theme writes at runtime, such as `--jf-palette-background-paper`, for each of the web client's six themes.
 * Both custom stylesheets go at the end of the page, after the content, so they win as in the web client. The viewer's CSS is the text of a style element, never markup.
 * `applyWebClientLook` applies all of this, and `startWebClientShell` calls it.
-* A page whose base address is not the server root, such as one at `/requests/` with no `base` element, passes the server root, such as `applyWebClientLook({ userId, root: '../' })`, so the theme and `Branding/Css` load from any page path.
+* A page whose base address is not the server root, such as one at `/myplugin/` with no `base` element, passes the server root, such as `applyWebClientLook({ userId, root: '../' })`, so the theme and `Branding/Css` load from any page path.
 
 ### The Web Client's Helper Rules
 
@@ -228,6 +228,7 @@ The built in probe groups are `appBar`, `userMenu`, `drawer`, `details`, `dialog
 * The bar's Material UI parts, such as the avatar and the menu entries, keep Material UI's class names beside Stolon's, such as `MuiMenuItem-root`, for custom CSS that aims at them. Stolon's `stolon-shell-` classes carry their look.
 * The palette the page script writes covers the web client's own six themes. A theme a server adds gets the dark palette under its own stylesheet.
 * The shell's script shows keyboard focus on the web client's buttons and links, which its stylesheets turn off, dims a disabled `emby-button` and checkbox, and lets the details page's `mainDetailButtons` wrap onto a second line on a narrow screen.
+* The body carries `dir` as well as the document, as the web client sets both. Its stylesheets place the details page's ribbon beside the poster by a `[dir]` element under the layout class.
 * The avatar shows the viewer's picture only when they have one, so a viewer with none never makes the page ask for a missing image.
 * Sign out ends the session on the server and forgets it in the web client's storage, as the web client's own sign out does, then opens the web client.
 
@@ -247,7 +248,7 @@ The variables the web client's Material UI theme sets for each of its themes, by
 
 <code>function applyWebClientLook(options?: WebClientLookOptions): WebClientLook</code>
 
-Follows the viewer's web client look in the order the web client applies it: their theme, then the server's custom CSS from Branding/Css unless they turned it off, then their own custom CSS from Display settings. Both custom stylesheets go last in the page, after Stolon's and the plugin's styles, so they win as in the web client. The viewer's CSS is set as the text of a style element. Call it again once the viewer is known. A page whose base address is not the server root, such as one at /requests/ with no base element, passes the server root, so the theme and the server's CSS load from any page path.
+Follows the viewer's web client look in the order the web client applies it: their theme, then the server's custom CSS from Branding/Css unless they turned it off, then their own custom CSS from Display settings. Both custom stylesheets go last in the page, after Stolon's and the plugin's styles, so they win as in the web client. The viewer's CSS is set as the text of a style element. Call it again once the viewer is known. A page whose base address is not the server root, such as one at /myplugin/ with no base element, passes the server root, so the theme and the server's CSS load from any page path.
 
 | Option | Type | What it does |
 | :--- | :--- | :--- |

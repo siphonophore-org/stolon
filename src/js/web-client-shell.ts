@@ -138,7 +138,7 @@ function element(selector: string): HTMLElement | null {
  * from Branding/Css unless they turned it off, then their own custom CSS from Display settings. Both custom stylesheets go
  * last in the page, after Stolon's and the plugin's styles, so they win as in the web client. The viewer's CSS is set as the
  * text of a style element. Call it again once the viewer is known. A page whose base address is not the server root, such as
- * one at /requests/ with no base element, passes the server root, so the theme and the server's CSS load from any page path.
+ * one at /myplugin/ with no base element, passes the server root, so the theme and the server's CSS load from any page path.
  *
  * @param options {
  *   userId  : the viewer, whose settings it reads, or null for no signed in viewer [optional]

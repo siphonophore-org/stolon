@@ -140,6 +140,20 @@ public sealed class WebClientShellTests : IDisposable
     }
 
     /// <summary>
+    /// The body carries the text direction as the document does, as the web client sets both.
+    /// True: the web client's details page lays its ribbon out beside the poster, with the title showing.
+    /// False: the title would sit under the poster, out of sight.
+    /// </summary>
+    [Fact]
+    public void Template_BodyCarriesTheDirection()
+    {
+        var html = TemplateLoader.Load("webclient");
+
+        Assert.Contains("<html lang=\"{{LANGUAGE}}\" dir=\"ltr\">", html, StringComparison.Ordinal);
+        Assert.Contains("<body dir=\"ltr\" class=\"stolon-shell", html, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// The bar holds the search button, hidden until the page script shows it to a signed in viewer.
     /// True: a shell page has the web client's search button.
     /// False: a signed out viewer would see a search they cannot use, or nobody would see one.
