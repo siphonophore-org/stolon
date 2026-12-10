@@ -85,7 +85,11 @@ export class FakeElement extends FakeNode {
             var at = -1;
             this.options.forEach(function (o, i) { if (at === -1 && o.value === String(v)) at = i; });
             this._selected = at;
-        } else this._value = v === null || v === undefined ? '' : String(v);
+        } else {
+            this._value = v === null || v === undefined ? '' : String(v);
+            // A browser's files list is live, so clearing a file input empties the list a caller already holds.
+            if (this._value === '' && this.attributes.type === 'file' && Array.isArray(this.files)) this.files.length = 0;
+        }
     }
     get options() { return new FakeNodeList(this.children.filter(function (c) { return c.tagName === 'OPTION'; })); }
     get selectedIndex() { return this.options.length ? this._selected : -1; }

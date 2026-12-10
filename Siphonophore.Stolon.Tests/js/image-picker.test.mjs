@@ -221,6 +221,21 @@ test('every label and message can be replaced', function () {
     assert.equal(ui.choose.textContent, 'Change Logo');
 });
 
+test('a pick through the input still reads the file after the input is cleared', function () {
+    var ui = build();
+    var f = file('logo.png', 'image/png');
+    var live = [f];
+    ui.picker.input.files = live;
+    ui.picker.input.dispatch('change');
+    assert.equal(live.length, 0);
+    assert.equal(ui.picker.input.value, '');
+    assert.equal(readers.length, 1);
+    assert.equal(readers[0].file, f);
+    readers[0].finish('data:image/png;base64,QQ==');
+    assert.equal(ui.changes.length, 1);
+    assert.equal(ui.picker.element.classList.contains('stolon-filled'), true);
+});
+
 test('a change with no file does nothing', function () {
     var ui = build();
     ui.picker.input.files = [];

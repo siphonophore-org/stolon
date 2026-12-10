@@ -53,10 +53,11 @@ export function bindFileInput(opts: FileInputOptions): FileInputHandle {
             if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); }
         }));
     }
+    // input.files is live, so clearing the input empties it. The files are copied out first.
     cleanups.push(listen(input, 'change', function () {
-        var list = input.files;
+        var files: File[] = Array.prototype.slice.call(input.files || []);
         input.value = '';
-        take(list);
+        if (files.length) opts.onFiles(files);
     }));
     var target = opts.dropTarget;
     if (target) {
