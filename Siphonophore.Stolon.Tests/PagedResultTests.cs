@@ -67,4 +67,13 @@ public class PagedResultTests
         Assert.Equal(1, r.Page);
         Assert.False(r.HasMore);
     }
+
+    /// <summary>
+    /// The largest take gives one page.
+    /// True: a caller that asks for everything gets sane page numbers.
+    /// False: the page count would overflow below zero.
+    /// </summary>
+    [Fact]
+    public void TotalPages_LargestTake_IsOne()
+        => Assert.Equal(1, new PagedResult<int>([1, 2], 2, 0, int.MaxValue).TotalPages);
 }

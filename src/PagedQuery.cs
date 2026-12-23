@@ -1,3 +1,5 @@
+using System;
+
 namespace Siphonophore.Stolon;
 
 /// <summary>
@@ -17,4 +19,21 @@ public sealed class PagedQuery
 
     /// <summary>Gets or sets the filter value, or <c>null</c> for none.</summary>
     public string? Filter { get; set; }
+
+    /// <summary>
+    /// Gives the same query with its paging held to what an endpoint allows.
+    /// </summary>
+    /// <param name="maxTake">The most items one page may hold. 200 by default.</param>
+    /// <returns>A copy whose skip is not negative and whose take is from 1 to <paramref name="maxTake"/>, with 50 for a take of zero or less.</returns>
+    public PagedQuery Clamp(int maxTake = 200)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxTake, 1);
+        return new PagedQuery
+        {
+            Skip = Math.Max(0, Skip),
+            Take = Math.Min(Take <= 0 ? 50 : Take, maxTake),
+            Search = Search,
+            Filter = Filter
+        };
+    }
 }

@@ -115,4 +115,35 @@ public class FileNameSanitizerTests
         Assert.StartsWith("id_unnamed_", name, StringComparison.Ordinal);
         Assert.Equal("id_unnamed_".Length + 32, name.Length);
     }
+
+    /// <summary>
+    /// A name in a script that takes several bytes per character is held to 200 bytes and never cut inside a character.
+    /// True: Linux, which allows 255 bytes, accepts the name.
+    /// False: a long Japanese title or a row of emoji would fail to save.
+    /// </summary>
+    [Theory]
+    [InlineData("\u6620")]
+    [InlineData("\U0001F3AC")]
+    public void Sanitize_LimitsBytes(string character)
+    {
+        var name = FileNameSanitizer.Sanitize(string.Concat(System.Linq.Enumerable.Repeat(character, 210)) + ".mkv");
+
+        var bytes = System.Text.Encoding.UTF8.GetByteCount(name);
+        Assert.InRange(bytes, 190, 200);
+        Assert.EndsWith(character + ".mkv", name, System.StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A temp name joins an id and a name and stays within what a file system takes.
+    /// True: the joined name can be created.
+    /// False: two names that fit alone would not fit together.
+    /// </summary>
+    [Fact]
+    public void SanitizeTempFileName_LimitsTheJoinedName()
+    {
+        var name = FileNameSanitizer.SanitizeTempFileName(new string('i', 180), "/media/" + new string('n', 190) + ".mkv");
+
+        Assert.Equal(250, name.Length);
+        Assert.EndsWith(".mkv", name, System.StringComparison.Ordinal);
+    }
 }

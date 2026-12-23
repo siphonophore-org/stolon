@@ -5,7 +5,7 @@ namespace Siphonophore.Stolon;
 /// <summary>
 /// One page of results plus the total count, in the shape the shared paginated table reads.
 /// </summary>
-/// <remarks>The skip and take values are not clamped. Each endpoint sets its own upper bound.</remarks>
+/// <remarks>The skip and take values are used as given. <see cref="PagedQuery.Clamp"/> holds a request to the bounds an endpoint allows.</remarks>
 /// <typeparam name="T">The item type.</typeparam>
 public sealed class PagedResult<T>
 {
@@ -34,8 +34,8 @@ public sealed class PagedResult<T>
         var pageSize = take <= 0 ? totalCount : take;
         PageSize = pageSize;
         Page = pageSize > 0 ? (skip / pageSize) + 1 : 1;
-        TotalPages = pageSize > 0 ? (totalCount + pageSize - 1) / pageSize : 0;
-        HasMore = skip + (items?.Count ?? 0) < totalCount;
+        TotalPages = pageSize > 0 ? (int)(((long)totalCount + pageSize - 1) / pageSize) : 0;
+        HasMore = (long)skip + (items?.Count ?? 0) < totalCount;
     }
 
     /// <summary>Gets the items on this page.</summary>
