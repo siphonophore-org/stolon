@@ -46,7 +46,7 @@ var message = new NotifyMessage
 * `Timestamp` is written in UTC with a trailing Z.
 * A web push keeps a relative `LinkUrl`, which the worker resolves against its scope.
 * `PlainKeys` names the values a Discord custom body sends as given. The title and text escape every value for Discord.
-* `Recipients` is who the Jellyfin and web push channels reach. `OneDevice`, `Hold`, and `Subject` shape a Jellyfin message, and `Tag` and `TimeToLive` a web push.
+* `Recipients` is who the Jellyfin and web push channels reach. `OneDevice`, `Hold`, and `Subject` shape a Jellyfin message, and `Tag`, `TimeToLive`, and `Urgent` a web push. `Urgent` asks a sleeping phone to show it at once.
 
 ## NotifyField
 

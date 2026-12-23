@@ -130,7 +130,10 @@ public static class WebClientApp
         self.addEventListener('fetch', function (event) {
             var request = event.request;
             if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin || request.headers.has('Authorization')) return;
-            if (request.mode === 'navigate') event.respondWith(page(event, request));
+            if (request.mode === 'navigate') {
+                // Only the app's own page is kept. Another page under its folder, such as a shared link, always comes from the server.
+                if (new URL(request.url).pathname === new URL(self.registration.scope).pathname) event.respondWith(page(event, request));
+            }
             else if (ASSET_DESTINATIONS.indexOf(request.destination) !== -1) event.respondWith(asset(event, request));
         });
 

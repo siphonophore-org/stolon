@@ -495,6 +495,33 @@ public class StolonNotifierTests
     }
 
     /// <summary>
+    /// A web push asks for high urgency only when its message is urgent.
+    /// True: a sign in to approve reaches a sleeping phone at once.
+    /// False: it would wait for the phone to wake, or every push would cost battery.
+    /// </summary>
+    [Theory]
+    [InlineData(false, "normal")]
+    [InlineData(true, "high")]
+    public async Task SendAsync_AsksForHighUrgencyOnlyWhenUrgent(bool urgent, string expected)
+    {
+        string? urgency = null;
+        var notifier = Notifier(Handler(request =>
+        {
+            urgency = Assert.Single(request.Headers.GetValues("Urgency"));
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Created));
+        }), out _, retries: 0, out var push);
+        push.Add(Viewer, PushA, ReceiverPublic, ReceiverAuth);
+        var message = Sample();
+        message.Recipients.Add(Viewer);
+        message.Urgent = urgent;
+
+        var result = await notifier.SendAsync(new NotifyDestination { Channel = NotifyChannel.WebPush }, message, CancellationToken.None);
+
+        Assert.True(result.Ok);
+        Assert.Equal(expected, urgency);
+    }
+
+    /// <summary>
     /// With no keys, no recipient, no subscription, or no push service that took it, a web push fails with a sentence, and a refused address is never tried again.
     /// True: the settings page says why a browser got nothing.
     /// False: a web push would claim success with nothing sent.

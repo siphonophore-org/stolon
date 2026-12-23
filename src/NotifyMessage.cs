@@ -72,4 +72,10 @@ public sealed class NotifyMessage
 
     /// <summary>Gets or sets how long a push service keeps a web push for a device that is offline. One day by default.</summary>
     public TimeSpan TimeToLive { get; set; } = TimeSpan.FromDays(1);
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a web push asks for high urgency, so a phone that is asleep shows it at once.
+    /// It costs battery, so keep it for what someone waits on, such as a sign in to approve.
+    /// </summary>
+    public bool Urgent { get; set; }
 }

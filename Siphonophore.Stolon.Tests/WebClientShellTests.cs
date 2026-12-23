@@ -458,6 +458,20 @@ public sealed class WebClientShellTests : IDisposable
         Assert.Equal("no-cache", response.Headers.CacheControl);
     }
 
+    /// <summary>
+    /// The worker answers only for the app's own page, not another page under its folder.
+    /// True: a shared link under the app's folder always comes from the server.
+    /// False: the worker would keep that page as the app's own and open it offline.
+    /// </summary>
+    [Fact]
+    public void ServiceWorker_KeepsOnlyTheAppsPage()
+    {
+        var script = WebClientApp.ServiceWorker("myplugin");
+
+        Assert.Contains("if (new URL(request.url).pathname === new URL(self.registration.scope).pathname) event.respondWith(page(event, request));", script, StringComparison.Ordinal);
+        Assert.Equal(1, script.Split("respondWith(page(").Length - 1);
+    }
+
     // A web client folder with the files the shell reads.
     private void WebClient()
     {

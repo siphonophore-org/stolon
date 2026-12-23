@@ -819,7 +819,7 @@ public sealed class StolonNotifier
         var headers = new List<KeyValuePair<string, string>>
         {
             new("TTL", ((long)Math.Clamp(message.TimeToLive.TotalSeconds, 0, int.MaxValue)).ToString(CultureInfo.InvariantCulture)),
-            new("Urgency", "normal"),
+            new("Urgency", message.Urgent ? "high" : "normal"),
             new("Content-Encoding", "aes128gcm"),
             new("Authorization", keys.Authorization(subscription.Endpoint, Clock.GetUtcNow()))
         };
