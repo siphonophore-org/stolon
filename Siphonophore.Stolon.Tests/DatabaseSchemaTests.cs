@@ -267,4 +267,52 @@ public sealed class DatabaseSchemaTests : IDisposable
         Assert.Throws<ArgumentOutOfRangeException>(() => DatabaseSchema.SetVersion(connection, -1));
         Assert.Throws<ArgumentOutOfRangeException>(() => DatabaseSchema.Stamp(connection, 3, 4));
     }
+
+    /// <summary>
+    /// Two databases set aside in one second both survive.
+    /// True: each gets its own name, and the newer one sorts last.
+    /// False: the second would be lost.
+    /// </summary>
+    [Fact]
+    public void SetAside_TwiceInOneSecond_KeepsBoth()
+    {
+        var backups = Enumerable.Range(0, 4).Select(i =>
+        {
+            File.WriteAllText(DbPath, "db" + i);
+            return DatabaseSchema.SetAside(DbPath, "corrupt", 9, NullLogger.Instance);
+        }).ToList();
+
+        Assert.DoesNotContain(null, backups);
+        Assert.Equal(backups.Order(StringComparer.Ordinal), backups);
+        Assert.Equal(["db0", "db1", "db2", "db3"], backups.Select(b => File.ReadAllText(b!)));
+    }
+
+    /// <summary>
+    /// A database that cannot be moved stays where it is with its journal.
+    /// True: a failed move loses nothing.
+    /// False: the database would be deleted because it could not be kept.
+    /// </summary>
+    [Fact]
+    public void SetAside_WhenTheMoveFails_DeletesNothing()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        File.WriteAllText(DbPath, "db");
+        File.WriteAllText(DbPath + "-wal", "wal");
+        File.SetUnixFileMode(_dir, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        try
+        {
+            Assert.Null(DatabaseSchema.SetAside(DbPath, "corrupt", 2, NullLogger.Instance));
+        }
+        finally
+        {
+            File.SetUnixFileMode(_dir, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+
+        Assert.Equal("db", File.ReadAllText(DbPath));
+        Assert.Equal("wal", File.ReadAllText(DbPath + "-wal"));
+    }
 }

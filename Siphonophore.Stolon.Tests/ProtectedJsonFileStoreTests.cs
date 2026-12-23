@@ -154,4 +154,26 @@ public sealed class ProtectedJsonFileStoreTests : IDisposable
         Assert.ThrowsAny<ArgumentException>(() => new ProtectedJsonFileStore<Secrets>(string.Empty, _secrets));
         Assert.Throws<ArgumentNullException>(() => new ProtectedJsonFileStore<Secrets>(PathFor("x.json"), null!));
     }
+
+    /// <summary>
+    /// A file sealed with other keys reads as unreadable and is kept when a new value is saved.
+    /// True: the secrets come back once the key ring does.
+    /// False: a lost key ring would cost the secrets for good.
+    /// </summary>
+    [Fact]
+    public void Update_FileSealedWithOtherKeys_KeepsACopy()
+    {
+        var path = PathFor("secrets.json");
+        var other = new SecretProtector("test.purpose", NullLogger.Instance, new EphemeralDataProtectionProvider());
+        new ProtectedJsonFileStore<Secrets>(path, other).Save(new Secrets { Password = "hunter2" });
+        var store = new ProtectedJsonFileStore<Secrets>(path, _secrets);
+
+        Assert.False(store.TryLoad(out _));
+        store.Update(s => s.Count = 1);
+
+        Assert.True(store.TryLoad(out var saved));
+        Assert.Equal(1, saved.Count);
+        var copy = Assert.Single(Directory.GetFiles(_dir, "secrets.json.unreadable-*"));
+        Assert.Equal("hunter2", new ProtectedJsonFileStore<Secrets>(copy, other).Load().Password);
+    }
 }

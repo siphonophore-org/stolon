@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Data.Common;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -287,15 +288,14 @@ public static class DatabaseSchema
     /// </summary>
     /// <remarks>
     /// The journal files travel with the file because the journal may hold commits that were never checkpointed.
-    /// When the move fails the file is deleted instead, so a fresh database can still be created. Close every connection first.
+    /// When the move fails the database and its journals stay where they are, so nothing in them is lost. Close every connection first.
     /// A <paramref name="keep"/> of 0 removes the backup just made and still returns its path, and a negative value prunes nothing.
-    /// Two calls for the same reason within one second use the same backup name, so the second move fails and the file is deleted instead.
     /// </remarks>
     /// <param name="databasePath">The database file.</param>
     /// <param name="reason">A short word for the backup name, such as <c>newer</c> or <c>corrupt</c>.</param>
     /// <param name="keep">How many backups to keep for this reason.</param>
     /// <param name="logger">The logger that reports the move, a failed move, and a failed prune.</param>
-    /// <returns>The backup path, or <c>null</c> when there was no file or it could only be deleted.</returns>
+    /// <returns>The backup path, or <c>null</c> when there was no file or it could not be moved.</returns>
     public static string? SetAside(string databasePath, string reason, int keep, ILogger logger)
     {
         ArgumentException.ThrowIfNullOrEmpty(databasePath);
@@ -308,30 +308,57 @@ public static class DatabaseSchema
             return null;
         }
 
-        var backupPath = databasePath + "." + reason + "-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+        var backupPath = BackupPath(databasePath, reason);
+        var moved = new List<string>();
         try
         {
-            File.Move(databasePath, backupPath);
-            MoveIfPresent(databasePath + "-wal", backupPath + "-wal");
-            MoveIfPresent(databasePath + "-shm", backupPath + "-shm");
-            logger.LogWarning("Moved the database {Path} aside to {Backup}", databasePath, backupPath);
-            PruneBackups(databasePath, reason, keep, logger);
-            return backupPath;
+            foreach (var suffix in new[] { string.Empty, "-wal", "-shm" })
+            {
+                if (File.Exists(databasePath + suffix))
+                {
+                    File.Move(databasePath + suffix, backupPath + suffix);
+                    moved.Add(suffix);
+                }
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            logger.LogWarning(ex, "Could not move the database {Path} aside, so it is deleted instead", databasePath);
-            TryDelete(databasePath, logger);
-            DeleteJournal(databasePath, logger);
+            logger.LogError(ex, "Could not move the database {Path} aside, so it was left in place", databasePath);
+            MoveBack(databasePath, backupPath, moved, logger);
             return null;
         }
+
+        logger.LogWarning("Moved the database {Path} aside to {Backup}", databasePath, backupPath);
+        PruneBackups(databasePath, reason, keep, logger);
+        return backupPath;
     }
 
-    private static void MoveIfPresent(string from, string to)
+    // A second backup in one second gets a counter, which still sorts after the first.
+    private static string BackupPath(string databasePath, string reason)
     {
-        if (File.Exists(from))
+        var name = databasePath + "." + reason + "-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+        var path = name;
+        for (var i = 1; File.Exists(path); i++)
         {
-            File.Move(from, to);
+            path = name + "-" + i.ToString("D3", CultureInfo.InvariantCulture);
+        }
+
+        return path;
+    }
+
+    // A journal without its database, or a database without its journal, would lose the commits in it.
+    private static void MoveBack(string databasePath, string backupPath, List<string> moved, ILogger logger)
+    {
+        foreach (var suffix in moved)
+        {
+            try
+            {
+                File.Move(backupPath + suffix, databasePath + suffix);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                logger.LogError(ex, "Could not move {Backup} back to {Path}", backupPath + suffix, databasePath + suffix);
+            }
         }
     }
 

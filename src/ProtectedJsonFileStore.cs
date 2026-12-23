@@ -9,7 +9,7 @@ namespace Siphonophore.Stolon;
 /// <remarks>
 /// The file is written through <see cref="AtomicFile"/> with <c>ownerOnly</c>, on every OS. A file of plain JSON reads too, so a store can take over a file written before it.
 /// When the protector has no Data Protection provider the JSON is written in plain text, still owner only.
-/// A file that cannot be decrypted, such as after the key ring was lost, reads as a fresh value, and the next save replaces it.
+/// A file that cannot be decrypted, such as after the key ring was lost, reads as a fresh value, and the next save moves it aside as <see cref="JsonFileStore{T}"/> does.
 /// </remarks>
 /// <typeparam name="T">The stored type. It must round-trip through JSON and have a public parameterless constructor.</typeparam>
 public sealed class ProtectedJsonFileStore<T>
@@ -35,6 +35,13 @@ public sealed class ProtectedJsonFileStore<T>
     /// </summary>
     /// <returns>The stored value, or a fresh instance.</returns>
     public T Load() => _file.Load();
+
+    /// <summary>
+    /// Loads and decrypts the stored value and reports whether it is the real one.
+    /// </summary>
+    /// <param name="value">The stored value, or a fresh instance when there is none to read.</param>
+    /// <returns><c>true</c> when the file was read or holds nothing yet, or <c>false</c> when it could not be read or decrypted.</returns>
+    public bool TryLoad(out T value) => _file.TryLoad(out value);
 
     /// <summary>
     /// Encrypts and persists <paramref name="value"/> in an owner only file, creating the parent directory if needed.

@@ -228,4 +228,92 @@ public sealed class JsonFileStoreTests : IDisposable
         Assert.Throws<ArgumentNullException>(() => store.Update(null!));
         Assert.Throws<ArgumentNullException>(() => store.UpdateIf(null!));
     }
+
+    /// <summary>
+    /// A damaged file is kept beside the new one when a change is saved over it.
+    /// True: what was in the file can still be recovered.
+    /// False: one bad byte would cost the whole file at the next update.
+    /// </summary>
+    [Fact]
+    public void Update_DamagedFile_KeepsACopy()
+    {
+        var path = PathFor("state.json");
+        File.WriteAllText(path, "{ \"Count\": 41, ");
+        var store = new JsonFileStore<Counter>(path);
+
+        Assert.False(store.TryLoad(out var fresh));
+        Assert.Equal(0, fresh.Count);
+        store.Update(c => c.Count++);
+
+        Assert.True(store.TryLoad(out var saved));
+        Assert.Equal(1, saved.Count);
+        var copy = Assert.Single(Directory.GetFiles(_dir, "state.json.unreadable-*"));
+        Assert.Equal("{ \"Count\": 41, ", File.ReadAllText(copy));
+    }
+
+    /// <summary>
+    /// Only the newest three damaged copies are kept.
+    /// True: a file that keeps breaking cannot fill the disk.
+    /// False: every failure would leave another file behind.
+    /// </summary>
+    [Fact]
+    public void Update_DamagedFile_KeepsTheNewestThreeCopies()
+    {
+        var path = PathFor("state.json");
+        var store = new JsonFileStore<Counter>(path);
+        for (var i = 0; i < 5; i++)
+        {
+            File.WriteAllText(path, "bad " + i);
+            store.Update(c => c.Count++);
+        }
+
+        var copies = Directory.GetFiles(_dir, "state.json.unreadable-*").Order(StringComparer.Ordinal).Select(File.ReadAllText);
+        Assert.Equal(["bad 2", "bad 3", "bad 4"], copies);
+    }
+
+    /// <summary>
+    /// A file that cannot be opened is left alone, and a change to it throws before it is applied.
+    /// True: a file that is only locked or denied for a moment keeps its data.
+    /// False: one failed read would replace good data with a fresh value.
+    /// </summary>
+    [Fact]
+    public void Update_FileThatCannotBeOpened_ThrowsAndKeepsIt()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var path = PathFor("state.json");
+        var store = new JsonFileStore<Counter>(path);
+        store.Save(new Counter { Count = 41 });
+        File.SetUnixFileMode(path, UnixFileMode.None);
+        var ran = false;
+
+        Assert.False(store.TryLoad(out _));
+        Assert.Throws<IOException>(() => store.Update(_ => ran = true));
+        Assert.False(store.UpdateIf(_ => false));
+        Assert.Throws<IOException>(() => store.UpdateIf(_ => true));
+
+        File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        Assert.False(ran);
+        Assert.Equal(41, store.Load().Count);
+        Assert.Single(Directory.GetFiles(_dir));
+    }
+
+    /// <summary>
+    /// An absent or empty file counts as read.
+    /// True: a caller can tell a first run from a failure.
+    /// False: a first run would look like lost data.
+    /// </summary>
+    [Fact]
+    public void TryLoad_AbsentOrEmptyFile_IsTrue()
+    {
+        var path = PathFor("state.json");
+        var store = new JsonFileStore<Counter>(path);
+
+        Assert.True(store.TryLoad(out _));
+        File.WriteAllText(path, " ");
+        Assert.True(store.TryLoad(out _));
+    }
 }

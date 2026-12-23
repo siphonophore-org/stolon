@@ -1,5 +1,7 @@
 using System;
+using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
@@ -11,13 +13,16 @@ namespace Siphonophore.Stolon;
 /// Usage counters, lockouts, and cursors are examples.
 /// </summary>
 /// <remarks>
-/// A read of a missing or corrupt file returns a fresh value. A write goes to a temp file that is then swapped in, so a crash mid-write cannot leave a truncated file.
+/// A read of a missing or corrupt file returns a fresh value, and <see cref="TryLoad"/> tells the two apart. A file that could not be read is moved aside before anything is written over it, and the newest three such copies are kept.
+/// A write goes to a temp file that is then swapped in, so a crash mid-write cannot leave a truncated file.
 /// All access is serialized on a lock per instance, so two instances on the same file do not exclude each other.
 /// </remarks>
 /// <typeparam name="T">The stored type. It must round-trip through JSON and have a public parameterless constructor.</typeparam>
 public sealed class JsonFileStore<T>
     where T : class, new()
 {
+    private const int BackupsKept = 3;
+
     private static readonly JsonSerializerOptions _options = new() { WriteIndented = true };
 
     private readonly string _path;
@@ -26,6 +31,7 @@ public sealed class JsonFileStore<T>
     private readonly bool _ownerOnly;
     private readonly Func<string, string>? _seal;
     private readonly Func<string, string>? _open;
+    private bool _unreadable;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="JsonFileStore{T}"/> class.
@@ -62,40 +68,30 @@ public sealed class JsonFileStore<T>
     /// <returns>The deserialized value, or a fresh instance.</returns>
     public T Load()
     {
+        TryLoad(out var value);
+        return value;
+    }
+
+    /// <summary>
+    /// Loads the stored value and reports whether it is the real one, so a caller can tell a first run from a file it could not read.
+    /// </summary>
+    /// <param name="value">The deserialized value, or a fresh instance when there is none to read.</param>
+    /// <returns><c>true</c> when the file was read or holds nothing yet, or <c>false</c> when it holds something that could not be read.</returns>
+    public bool TryLoad(out T value)
+    {
         lock (_lock)
         {
-            try
-            {
-                if (!File.Exists(_path))
-                {
-                    return new T();
-                }
-
-                var json = File.ReadAllText(_path);
-                if (_open is not null)
-                {
-                    json = _open(json);
-                }
-
-                if (string.IsNullOrWhiteSpace(json))
-                {
-                    return new T();
-                }
-
-                return JsonSerializer.Deserialize<T>(json) ?? new T();
-            }
-            catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
-            {
-                _logger?.LogWarning(ex, "Could not read {Path}, starting fresh.", _path);
-                return new T();
-            }
+            return Read(out value) is null;
         }
     }
 
     /// <summary>
     /// Persists <paramref name="value"/> by swapping in a temp file, creating the parent directory if needed.
     /// </summary>
-    /// <remarks>An I/O failure is not caught. The temp file is removed and the exception propagates.</remarks>
+    /// <remarks>
+    /// When the last read of the file failed, the file is first moved aside as <c>[name].unreadable-[UTC time]</c>, and nothing is written when that move fails.
+    /// An I/O failure is not caught. The temp file is removed and the exception propagates.
+    /// </remarks>
     /// <param name="value">The value to store.</param>
     public void Save(T value)
     {
@@ -112,6 +108,11 @@ public sealed class JsonFileStore<T>
             var json = _seal is null
                 ? JsonSerializer.SerializeToUtf8Bytes(value, _options)
                 : Encoding.UTF8.GetBytes(_seal(JsonSerializer.Serialize(value, _options)));
+            if (_unreadable)
+            {
+                SetAside();
+            }
+
             AtomicFile.WriteAllBytes(_path, json, ownerOnly: _ownerOnly, logger: _logger);
         }
     }
@@ -119,15 +120,20 @@ public sealed class JsonFileStore<T>
     /// <summary>
     /// Loads the value, applies <paramref name="mutate"/>, and saves the result under one lock, so a read, change, and write cannot interleave with another caller on this instance.
     /// </summary>
+    /// <remarks>
+    /// A file whose content is damaged is moved aside and the change is applied to a fresh value.
+    /// A file that cannot be opened keeps its content, and the call throws without applying the change.
+    /// </remarks>
     /// <param name="mutate">The mutation to apply to the loaded value.</param>
     /// <returns>The mutated value that was saved.</returns>
+    /// <exception cref="IOException">The file could not be opened, or could not be moved aside or written.</exception>
     public T Update(Action<T> mutate)
     {
         ArgumentNullException.ThrowIfNull(mutate);
 
         lock (_lock)
         {
-            var value = Load();
+            ThrowIfNotOpened(Read(out var value));
             mutate(value);
             Save(value);
             return value;
@@ -138,22 +144,120 @@ public sealed class JsonFileStore<T>
     /// Loads the value, applies <paramref name="mutate"/>, and saves only when it returns <c>true</c>, all under one lock.
     /// Use it when most calls change nothing, such as checking a counter before bumping it.
     /// </summary>
+    /// <remarks>A file that cannot be read is treated as in <see cref="Update"/>, but only once there is a change to save.</remarks>
     /// <param name="mutate">The mutation. It returns <c>true</c> to persist the change.</param>
     /// <returns>Whether the value was saved.</returns>
+    /// <exception cref="IOException">There was a change to save, and the file could not be opened, moved aside, or written.</exception>
     public bool UpdateIf(Func<T, bool> mutate)
     {
         ArgumentNullException.ThrowIfNull(mutate);
 
         lock (_lock)
         {
-            var value = Load();
+            var failure = Read(out var value);
             if (!mutate(value))
             {
                 return false;
             }
 
+            ThrowIfNotOpened(failure);
             Save(value);
             return true;
+        }
+    }
+
+    private Exception? Read(out T value)
+    {
+        var failure = ReadFile(out value);
+        _unreadable = failure is not null;
+        if (failure is not null)
+        {
+            _logger?.LogWarning(failure, "Could not read {Path}, so it counts as empty until it can be read", _path);
+        }
+
+        return failure;
+    }
+
+    private Exception? ReadFile(out T value)
+    {
+        value = new T();
+        try
+        {
+            if (!File.Exists(_path))
+            {
+                return null;
+            }
+
+            var stored = File.ReadAllText(_path);
+            if (string.IsNullOrWhiteSpace(stored))
+            {
+                return null;
+            }
+
+            var json = _open is null ? stored : _open(stored);
+            if (string.IsNullOrWhiteSpace(json))
+            {
+                return new JsonException("The file could not be decrypted.");
+            }
+
+            value = JsonSerializer.Deserialize<T>(json) ?? value;
+            return null;
+        }
+        catch (FileNotFoundException)
+        {
+            return null;
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+        {
+            return ex;
+        }
+    }
+
+    // Damaged content stays damaged, but a file that would not open may hold good data on the next try.
+    private void ThrowIfNotOpened(Exception? failure)
+    {
+        if (failure is IOException or UnauthorizedAccessException)
+        {
+            throw new IOException("Could not read " + _path + ", so it was left as it is.", failure);
+        }
+    }
+
+    private void SetAside()
+    {
+        if (File.Exists(_path))
+        {
+            var backup = _path + ".unreadable-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fffffff", CultureInfo.InvariantCulture);
+            try
+            {
+                File.Move(_path, backup);
+            }
+            catch (Exception ex) when (ex is not IOException)
+            {
+                throw new IOException("Could not move " + _path + " aside, so it was left as it is.", ex);
+            }
+
+            _logger?.LogWarning("Moved the unreadable file {Path} aside to {Backup}", _path, backup);
+            PruneBackups();
+        }
+
+        _unreadable = false;
+    }
+
+    private void PruneBackups()
+    {
+        try
+        {
+            var old = Directory.GetFiles(Path.GetDirectoryName(Path.GetFullPath(_path))!, Path.GetFileName(_path) + ".unreadable-*")
+                .OrderDescending(StringComparer.Ordinal)
+                .Skip(BackupsKept);
+            foreach (var file in old)
+            {
+                File.Delete(file);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger?.LogDebug(ex, "Could not remove old backups of {Path}", _path);
         }
     }
 }
