@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -26,6 +27,10 @@ public static partial class StolonTranslations
     /// <summary>The header a page's shared <c>apiRequest</c> sends with the page's language, read by <see cref="RequestLanguage"/>.</summary>
     public const string LanguageHeader = "X-Jellyfin-Plugin-Language";
 
+    private const int MaxAsked = 512;
+
+    private const int MaxLanguageLength = 32;
+
     private const string ResourcePrefix = "Stolon.Translations.";
 
     private static readonly AsyncLocal<string?> _ambient = new();
@@ -33,6 +38,7 @@ public static partial class StolonTranslations
     private static readonly Lazy<Dictionary<string, string>> _resources = new(FindResources);
     private static readonly ConcurrentDictionary<string, IReadOnlyDictionary<string, string>> _files = new(StringComparer.Ordinal);
     private static readonly ConcurrentDictionary<string, Served> _merged = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, Served> _asked = new(StringComparer.Ordinal);
 
     /// <summary>
     /// Gets the languages the plugin has strings for, as lower case codes with a hyphen, such as pt-br.
@@ -204,10 +210,27 @@ public static partial class StolonTranslations
         return new FileContentResult(served.Json, "application/json; charset=utf-8");
     }
 
-    // The files that apply, most specific last: US English, the base, then the language itself.
+    // A language is asked for by many spellings, so each one is remembered, up to a limit a request cannot push past.
     private static Served Resolve(string? language)
     {
-        var code = NormalizeLanguage(language);
+        var asked = language ?? string.Empty;
+        if (_asked.TryGetValue(asked, out var known))
+        {
+            return known;
+        }
+
+        var served = Merge(NormalizeLanguage(language));
+        if (_asked.Count < MaxAsked && asked.Length <= MaxLanguageLength)
+        {
+            _asked.TryAdd(asked, served);
+        }
+
+        return served;
+    }
+
+    // The files that apply, most specific last: US English, the base, then the language itself.
+    private static Served Merge(string code)
+    {
         var chain = new List<string> { FallbackLanguage };
         var dash = code.IndexOf('-', StringComparison.Ordinal);
         if (dash > 0)
@@ -236,7 +259,7 @@ public static partial class StolonTranslations
 
             var language = code.Length > 0 ? code : FallbackLanguage;
             var json = JsonSerializer.SerializeToUtf8Bytes(new ServedJson(language, merged, TextCase.Exceptions));
-            return new Served(merged, json, "\"" + Convert.ToHexString(SHA256.HashData(json))[..16].ToLowerInvariant() + "\"");
+            return new Served(merged.ToFrozenDictionary(StringComparer.Ordinal), json, "\"" + Convert.ToHexStringLower(SHA256.HashData(json))[..16] + "\"");
         });
     }
 

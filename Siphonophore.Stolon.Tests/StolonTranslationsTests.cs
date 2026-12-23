@@ -255,4 +255,23 @@ public class StolonTranslationsTests
 
         return dir?.FullName ?? throw new InvalidOperationException("The repository root, with jellyfin.json, was not found.");
     }
+
+    /// <summary>
+    /// Languages a request makes up do not change what a real one gets.
+    /// True: the cache of asked languages is bounded and correct past its limit.
+    /// False: made up languages would fill the memory or shut real ones out.
+    /// </summary>
+    [Fact]
+    public void Get_ManyMadeUpLanguages_KeepsRealOnesWorking()
+    {
+        var key = StolonTranslations.For("de").Keys.First();
+        var german = StolonTranslations.Get(key, "de");
+        for (var i = 0; i < 2000; i++)
+        {
+            Assert.Equal(StolonTranslations.Get(key), StolonTranslations.Get(key, "zz-" + i));
+        }
+
+        Assert.Equal(german, StolonTranslations.Get(key, "de"));
+        Assert.Equal(german, StolonTranslations.Get(key, "DE"));
+    }
 }

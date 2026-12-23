@@ -24,9 +24,8 @@ public static class HashUtilities
     /// <returns>The fingerprint.</returns>
     public static string ComputeSha256Hash(Stream stream)
     {
-        using var sha256 = SHA256.Create();
-        var hashBytes = sha256.ComputeHash(stream);
-        return System.Convert.ToHexString(hashBytes).ToLowerInvariant()[..32];
+        var hashBytes = SHA256.HashData(stream);
+        return System.Convert.ToHexStringLower(hashBytes)[..32];
     }
 
     /// <summary>
@@ -38,7 +37,7 @@ public static class HashUtilities
     {
         var bytes = Encoding.UTF8.GetBytes(value ?? string.Empty);
         var hashBytes = SHA256.HashData(bytes);
-        return System.Convert.ToHexString(hashBytes).ToLowerInvariant()[..32];
+        return System.Convert.ToHexStringLower(hashBytes)[..32];
     }
 
     /// <summary>
@@ -63,7 +62,7 @@ public static class HashUtilities
             length += read;
         }
 
-        return (System.Convert.ToHexString(sha256.GetHashAndReset()).ToLowerInvariant()[..32], length);
+        return (System.Convert.ToHexStringLower(sha256.GetHashAndReset())[..32], length);
     }
 
     /// <summary>
@@ -78,6 +77,6 @@ public static class HashUtilities
         ArgumentOutOfRangeException.ThrowIfGreaterThan(length, 64);
 
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(value ?? string.Empty));
-        return System.Convert.ToHexString(hash).ToLowerInvariant()[..length];
+        return System.Convert.ToHexStringLower(hash)[..length];
     }
 }
