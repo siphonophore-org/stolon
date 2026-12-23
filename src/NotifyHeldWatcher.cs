@@ -1,5 +1,6 @@
 using System;
 using System.Threading;
+using System.Threading.Channels;
 using System.Threading.Tasks;
 using MediaBrowser.Controller.Session;
 using Microsoft.Extensions.Hosting;
@@ -12,9 +13,17 @@ namespace Siphonophore.Stolon;
 /// online. A device says what it can do just after it connects, so both are watched. <see cref="ServiceCollectionExtensions.AddBaseNotifier"/>
 /// registers it.
 /// </summary>
-public sealed class NotifyHeldWatcher : IHostedService, IDisposable
+/// <remarks>
+/// Jellyfin raises its session events on the thread that handles the device's request, so a device is only queued there and served in the background.
+/// When more than 1000 devices wait, the oldest is dropped, and its messages stay held until one of that person's devices comes online again.
+/// </remarks>
+public sealed class NotifyHeldWatcher : BackgroundService
 {
-    private readonly CancellationTokenSource _stopping = new();
+    private const int MaxWaiting = 1000;
+
+    private readonly Channel<(Guid UserId, string SessionId)> _online = Channel.CreateBounded<(Guid UserId, string SessionId)>(
+        new BoundedChannelOptions(MaxWaiting) { FullMode = BoundedChannelFullMode.DropOldest });
+
     private readonly ISessionManager _sessionManager;
     private readonly StolonNotifier _notifier;
     private readonly ILogger<NotifyHeldWatcher> _logger;
@@ -36,46 +45,56 @@ public sealed class NotifyHeldWatcher : IHostedService, IDisposable
     }
 
     /// <inheritdoc />
-    public Task StartAsync(CancellationToken cancellationToken)
+    public override Task StartAsync(CancellationToken cancellationToken)
     {
         _sessionManager.SessionStarted += OnSessionChanged;
         _sessionManager.CapabilitiesChanged += OnSessionChanged;
-        return Task.CompletedTask;
+        return base.StartAsync(cancellationToken);
     }
 
     /// <inheritdoc />
-    public async Task StopAsync(CancellationToken cancellationToken)
+    public override Task StopAsync(CancellationToken cancellationToken)
     {
         _sessionManager.SessionStarted -= OnSessionChanged;
         _sessionManager.CapabilitiesChanged -= OnSessionChanged;
-        await _stopping.CancelAsync().ConfigureAwait(false);
+        return base.StopAsync(cancellationToken);
     }
 
     /// <inheritdoc />
-    public void Dispose() => _stopping.Dispose();
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        var options = new ParallelOptions { MaxDegreeOfParallelism = StolonNotifier.MaxConcurrentSends, CancellationToken = stoppingToken };
+        try
+        {
+            await Parallel.ForEachAsync(
+                _online.Reader.ReadAllAsync(stoppingToken),
+                options,
+                async (device, token) => await ReleaseAsync(device.UserId, device.SessionId, token).ConfigureAwait(false)).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // The server is stopping, so the held messages wait for the next start.
+        }
+    }
 
     private void OnSessionChanged(object? sender, SessionEventArgs e)
     {
-        if (e?.SessionInfo is not { } session || session.UserId == Guid.Empty || !StolonNotifier.CanShowMessages(session) || _stopping.IsCancellationRequested)
+        if (e?.SessionInfo is not { } session || session.UserId == Guid.Empty || !StolonNotifier.CanShowMessages(session))
         {
             return;
         }
 
-        _ = ReleaseAsync(session.UserId, session.Id);
+        _online.Writer.TryWrite((session.UserId, session.Id));
     }
 
     // The device that came online is named, so a message meant for one device shows on it.
-    private async Task ReleaseAsync(Guid userId, string sessionId)
+    private async Task ReleaseAsync(Guid userId, string sessionId, CancellationToken cancellationToken)
     {
         try
         {
-            await _notifier.ReleaseHeldAsync(userId, sessionId, _stopping.Token).ConfigureAwait(false);
+            await _notifier.ReleaseHeldAsync(userId, sessionId, cancellationToken).ConfigureAwait(false);
         }
-        catch (OperationCanceledException)
-        {
-            // The server is stopping, so the held messages wait for the next start.
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
             _logger.LogWarning(ex, "Could not show the messages held for {User}", userId);
         }
