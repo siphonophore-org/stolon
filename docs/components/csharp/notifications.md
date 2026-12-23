@@ -136,6 +136,11 @@ services.AddSingleton<INotifyHeldStore>(sp => new JsonNotifyHeldStore(
 
 A hosted service that shows held messages as soon as one of their recipient's devices that can show messages starts a session or reports what it can do. `AddBaseNotifier` registers it.
 
+**Gotchas**
+
+* Jellyfin raises its session events while a device signs in, so the watcher only queues the device there and shows the messages in the background.
+* It serves up to `StolonNotifier.MaxConcurrentSends` devices at once. Past 1000 waiting devices the oldest is dropped, and its messages stay held until the next time one comes online.
+
 ## WebPushKeys
 
 The server's VAPID key pair, which signs every web push. Generate it once, keep the private key encrypted, and read it back for the `IWebPushStore`.

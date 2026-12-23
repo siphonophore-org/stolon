@@ -129,3 +129,24 @@ var duplicate = config.Servers.Any(s => UrlUtilities.SameServer(s.Url, incoming.
 * It checks the shape only. Pair it with `SsrfGuard` when the address must not be on a private network.
 * The scheme is matched in any case. A relative URL, another scheme such as `file` or `javascript`, user info, and an empty host are refused, and the output is null.
 * `SameServer` ignores case and a trailing slash, and a default port matches the same port written out. Text that is not an absolute URL is compared as text.
+
+## IpAddresses
+
+Says what kind of network an IP address belongs to, and reads and masks networks. `SsrfGuard` decides where a request may go. This type only describes an address, for a rule of the plugin's own.
+
+```csharp
+var isLocal = IpAddresses.KindOf(address) is AddressKind.Loopback or AddressKind.Private;
+var sameClient = IpAddresses.NetworkOf(IpAddresses.Normalize(address), 64);
+if (!IpAddresses.TryParseNetwork(setting, out var allowed)) { return BadRequest("Enter an address or a network."); }
+```
+
+**Gotchas**
+
+* Name the kinds a rule covers. A Tailscale address is `Shared`, not `Private`.
+* An IPv6 address that carries an IPv4 one, as a mapped, NAT64, or 6to4 address, gives the kind of the IPv4 address.
+* `Normalize` an address before you compare or store it, since the same client can arrive as IPv4 and as IPv6.
+* `TryParseNetwork` reads an address alone as a network of one, and clears the host bits after the prefix.
+
+## AddressKind
+
+The kinds `IpAddresses.KindOf` tells apart: `Public`, `Loopback`, `Private`, `Shared`, `LinkLocal`, `Multicast`, and `Unroutable`.

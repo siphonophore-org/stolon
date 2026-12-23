@@ -223,12 +223,14 @@ Every helper runs inside each plugin, inside Jellyfin's process. A slow or stuck
 
 ### C# Helpers
 
-* Never block on a task with `.Result`, `.Wait()`, or `GetAwaiter().GetResult()`, and never call `Thread.Sleep`.
+* Never block on a task with `.Result`, `.Wait()`, or `GetAwaiter().GetResult()`, and never call `Thread.Sleep`. `build/BannedSymbols.txt` fails the build on each of these and on `new HttpClient()`, here and in every plugin that references the analyzer. Lift it with a `#pragma` on the one line that needs it, and say why.
 * Never start a thread, timer, or task when a type is built or registered. A helper does work only when a plugin calls it or starts it, so a plugin's tool that is off costs nothing.
 * A hosted service in Stolon, such as `NotifyHeldWatcher`, stops on its token and on `StopAsync`, and leaves no task behind.
 * A fire and forget method, such as `ActivityLogger.Log`, catches and logs its own failure, so the task it discards never fails unobserved.
 * Bound every queue, cache, buffer, and degree of parallelism a helper holds, and let the caller set the limit when one size does not fit every plugin.
-* Never cache across runs without a way to clear it. Prefer `PerRunLookup` for one run's answers.
+* Never cache across runs without a way to clear it. Prefer `PerRunLookup` for one run's answers and `ExpiringMap` for answers that age.
+* Never delete or write over a file because it could not be read. Set it aside first, as `JsonFileStore` and `DatabaseSchema.SetAside` do, and stop when that fails.
+* An event Jellyfin raises runs on the thread that raised it, such as a sign in or a library scan. Queue the work and return.
 * `StolonHttp` sends through the plugin's `IHttpClientFactory` and caps every body. Never add a helper that builds an `HttpClient` per call or reads a body without a cap.
 * A helper that copies a stream copies it in chunks, with a timeout for a stall. Never read a whole file or body into memory.
 

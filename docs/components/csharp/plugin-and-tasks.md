@@ -173,3 +173,72 @@ Inject `SecretProtector` and `ActivityLogger` into services by constructor. Code
 * Every method uses `AddSingleton`, not `TryAdd`. Calling one twice registers two descriptors, and the last one wins on resolve.
 * `AddPluginSecretProtector` shares its key ring with a protector the plugin class builds under the same name. Without `IApplicationPaths` in the container, the protector stores plaintext.
 * `ActivityLogger.Current` is set only after DI first resolves the logger.
+
+## StolonWorker
+
+The base of a background loop that runs every so often, when it is woken, or both. Derive from it, override `RunOnceAsync`, and register it as a hosted service.
+
+```csharp
+public sealed class LibraryWatcher : StolonWorker
+{
+    protected override TimeSpan? Interval => TimeSpan.FromMinutes(5);
+
+    protected override Task RunOnceAsync(CancellationToken cancellationToken) => _checker.CheckAsync(cancellationToken);
+}
+
+// From an event handler, which must return at once:
+_watcher.Wake();
+```
+
+**Gotchas**
+
+* Without an `Interval` it runs only when woken. The first run waits for one interval, unless `FirstRunAfter` says otherwise.
+* Runs never overlap. Every `Wake` during a run leads to one more run in all, so `RunOnceAsync` reads the current state instead of expecting one call per event.
+* A run that throws is logged as an error and the loop goes on. Catch what you expect to fail, and say what it means.
+* Pass the token on. A run that ignores it holds the server's shutdown until the host gives up.
+
+## ScaledProgress
+
+Maps the 0 to 100 progress of one step onto its share of a whole, and passes it on at once and in order.
+
+```csharp
+await DownloadAsync(new ScaledProgress(progress, start: 0, share: 80), cancellationToken).ConfigureAwait(false);
+await ImportAsync(new ScaledProgress(progress, start: 80, share: 20), cancellationToken).ConfigureAwait(false);
+```
+
+**Gotchas**
+
+* `Progress<double>` hands each report to the thread pool, so reports overtake each other and the bar moves back. Use this type instead.
+* A value that is not above the last one is dropped, and values are held to 0 to 100. Make a new one for each step.
+
+## ProcessRunner
+
+Runs a program to its end and collects what it wrote, within a time limit and an output limit.
+
+```csharp
+var result = await ProcessRunner.RunAsync(
+    new ProcessStartInfo("smartctl") { ArgumentList = { "--json", device } },
+    new ProcessRunOptions { Timeout = TimeSpan.FromSeconds(20) },
+    cancellationToken).ConfigureAwait(false);
+
+if (!result.Ok)
+{
+    logger.LogWarning("smartctl failed: {Reason}", result.StartError ?? FormatUtilities.SanitizeForLog(result.Output));
+}
+```
+
+**Gotchas**
+
+* A program that cannot start and one that ran out of time are results, not exceptions. Only the caller's own cancellation throws.
+* Pass arguments through `ArgumentList`. A value put into one argument string could be read as several.
+* On a timeout or a cancellation the program and everything it started is killed. Set `KillOnStop` to false for work that must not stop halfway, such as formatting a disk.
+* `ProcessRunResult.Output` is cut at `MaxOutputChars` and then ends with `ProcessRunner.TruncatedMark`. The program still runs to its end.
+* It is for a program that ends. One that runs beside the plugin needs its own supervisor.
+
+## ProcessRunOptions
+
+The limits of one `ProcessRunner` call: its time, its input, how much output is kept, and whether it is killed when the caller stops waiting.
+
+## ProcessRunResult
+
+How a program ended: its exit code, whether its time ran out, what it wrote, and why it did not start.

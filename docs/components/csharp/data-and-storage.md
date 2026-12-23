@@ -38,8 +38,9 @@ if (action is SchemaAction.TooNew or SchemaAction.MigrationFailed)
 * `Open` reads the minimum reader only when the stored version is above the current one.
 * `transactional: true` runs the create or migrate step and the stamp in one transaction, and rolls back a throwing step or a migration that returns false. Pass it only when `create` and `migrate` open no transaction of their own and run nothing SQLite refuses inside a transaction, such as `VACUUM` or a `journal_mode` change. The connection must not already be in a transaction.
 * `SetAside` moves the file and its `-wal` and `-shm` files to `<path>.<reason>-<yyyyMMdd-HHmmss UTC>` and keeps only the newest `keep` backups for that reason. Close every connection first.
-* `SetAside` with `keep` of 0 deletes every backup including the one it just made, and still returns that path. Two set-asides with the same reason in one second pick the same name, so the move fails and the database is deleted instead.
-* A failed move deletes the file and its journals and returns null.
+* A second backup with the same reason in one second gets a counter, such as `-001`, after the time.
+* `SetAside` with `keep` of 0 deletes every backup including the one it just made, and still returns that path.
+* A failed move leaves the file and its journals in place and returns null. Check for that before you open a new database at the same path, or let `SqliteConnections.OpenOrReplace` do it.
 
 ## SchemaAction
 
@@ -81,8 +82,10 @@ var changed = _store.UpdateIf(f => f.Items.RemoveAll(t => t.Expired) > 0);
 
 * The lock is per instance. Two instances on one path do not share it, though each swap is still whole-file atomic. Use one instance per file.
 * `Load` is forgiving. A missing, empty, or `null` file, and an unreadable or invalid one, gives a new `T`, with a warning when a logger was given.
+* `TryLoad` gives the same value and returns false when the file holds something it could not read. Use it when a first run and a damaged file must not look alike.
+* Before a save replaces a file it could not read, it moves that file to `<path>.unreadable-<UTC time>` and keeps the newest three. When the move fails, the save throws and writes nothing.
+* `Update` on a file that could not be opened, such as one another program holds, throws an `IOException` and changes nothing. `UpdateIf` does the same once there is a change to save.
 * `Save` lets I/O errors propagate.
-* After a corrupt read, `Update` overwrites the damaged file with the mutated fresh value.
 
 ## ProtectedJsonFileStore
 
@@ -101,7 +104,7 @@ var password = _secretsFile.Load().SmtpPassword;
 
 * A file of plain JSON reads too, so the store can take over a file written before it. The next save encrypts it.
 * Without a Data Protection provider the JSON is written in plain text, still owner only. Check `SecretProtector.IsAvailable` when that must not happen.
-* A file that cannot be decrypted, such as after the key ring was lost, reads as a fresh value, and the next save replaces it.
+* A file that cannot be decrypted, such as after the key ring was lost, reads as a fresh value, and the next save moves it aside first. `TryLoad` returns false for it.
 * The lock is per instance, as for `JsonFileStore`.
 
 ## PerRunLookup
@@ -150,7 +153,7 @@ return Ok(new PagedResult<SyncItemDto>(
 
 **Gotchas**
 
-* `skip` and `take` are not clamped. A negative `skip` can give a page below 1, so clamp in the endpoint, for example with `Math.Clamp(take, 1, 200)` and `Math.Max(0, skip)`.
+* `skip` and `take` are used as given. A negative `skip` can give a page below 1, so hold them to the endpoint's bounds first, with `PagedQuery.Clamp`.
 * A `take` of zero or less means all, and uses `totalCount` as the page size.
 * The constructor with only items and a total describes a full result that is not paged.
 
@@ -167,6 +170,7 @@ public ActionResult<PagedResult<ItemDto>> Items([FromQuery] PagedQuery query)
 **Gotchas**
 
 * `Take` defaults to 50, and `ToPagedResult` treats zero or less as 50.
+* `Clamp(maxTake)` gives a copy with a `Skip` of at least 0 and a `Take` from 1 to `maxTake`, which is 200 by default. Call it before the values reach a database query.
 * `Search` and `Filter` are carried but never applied by the package. The endpoint applies them before it pages.
 
 ## PagedResultExtensions
@@ -181,3 +185,51 @@ var page = filtered.ToPagedResult(new PagedQuery { Skip = 20, Take = 10 });
 
 * It takes `Skip` and `Take` from the collection and returns the full count as the total. A `List<T>` or an array qualifies.
 * It does not apply `Search` or `Filter`.
+* `maxTake` limits the page size. It is unlimited by default.
+
+## ExpiringMap
+
+A thread safe map that forgets each entry after a lifetime and never holds more than its capacity. Use it to remember things for a while, such as answers, links already used, or files the plugin just wrote.
+
+```csharp
+private readonly ExpiringMap<string, byte> _seen = new(capacity: 10_000, lifetime: TimeSpan.FromMinutes(5));
+
+if (!_seen.TryAdd(nonce, 0))
+{
+    return Unauthorized();
+}
+```
+
+**Gotchas**
+
+* A full map drops the entry set longest ago. Reading an entry does not make it newer, and setting it does.
+* `Snapshot` copies the entries, so a caller can sort or filter them while others write. Sorting a live `ConcurrentDictionary` can throw.
+* The function passed to `Update`, and the one passed to `RemoveWhere`, runs under the map's lock. Keep it short, and never call the map from it.
+* An entry with a shorter lifetime of its own is never returned once it expired, but may be counted by `Count` until the entries set before it expire.
+* Values are not disposed when they are dropped.
+
+## SqliteConnections
+
+Opens a plugin's SQLite connections the same way each time, and replaces a database that cannot be used. The plugin brings the SQLite package and the connection string.
+
+```csharp
+SqliteConnection Open() => SqliteConnections.Open(new SqliteConnection(connectionString));
+
+_connection = SqliteConnections.OpenOrReplace(
+    dbPath,
+    Open,
+    c => DatabaseSchema.Open(c, SchemaVersion, MinReader, Create, Migrate),
+    ex => ex is SqliteException { SqliteErrorCode: 11 or 26 },
+    keep: 3,
+    logger,
+    release: () => SqliteConnection.ClearPool(new SqliteConnection(connectionString)));
+
+using var reader = SqliteConnections.Open(new SqliteConnection(connectionString), readOnly: true);
+```
+
+**Gotchas**
+
+* `Open` sets a busy timeout of 5 seconds. A writer also gets write ahead logging and `synchronous=NORMAL`, and a reader gets `query_only`.
+* `OpenOrReplace` moves the database aside only for `SchemaAction.TooNew`, `SchemaAction.MigrationFailed`, or an exception `isDamaged` accepts. A locked or denied file is thrown and left alone.
+* Pass `release` when a connection pool or another reader holds the file. Clear only the plugin's own pool, since `ClearAllPools` reaches every pool of the library.
+* It throws an `IOException` when the bad database could not be moved, so a new one never lands on top of it.

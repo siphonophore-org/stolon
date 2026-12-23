@@ -16,8 +16,9 @@ var tempFileName = FileNameSanitizer.SanitizeTempFileName(record.SourceItemId, r
 **Gotchas**
 
 * It replaces `/ \ : * ? " < > |`, NUL, and every control character, collapses runs of the replacement, and trims spaces and dots from both ends.
-* A Windows reserved name such as `CON` gets an underscore appended to its base name, so `CON.txt` becomes `CON_.txt`. Names over 200 characters are cut, keeping the extension.
+* A Windows reserved name such as `CON` gets an underscore appended to its base name, so `CON.txt` becomes `CON_.txt`. Names over 200 bytes of UTF-8 are cut between characters, keeping the extension, since Linux counts a name in bytes.
 * A null, blank, or fully stripped name becomes `unnamed_` plus a fresh GUID, so the output is not stable for blank input.
+* `SanitizeTempFileName` holds the joined name to 250 bytes.
 * The `replacement` is not checked. Passing one of the invalid characters defeats the purpose.
 * `SanitizeTempFileName` reads the file name with `Path.GetFileName` on the host OS. On Linux a Windows path such as `C:\Movies\Film.mkv` is not split, so the whole string is sanitized to `C_Movies_Film.mkv`.
 

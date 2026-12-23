@@ -321,6 +321,10 @@ The agreed name for every concept in Stolon. Components, default labels, docs, a
 | Protected store | A JSON file for one value, encrypted and owner only, for secrets | `ProtectedJsonFileStore` | Vault, secret file |
 | Meter | What a metered stream charges each byte read to, such as a daily allowance | `MeteredReadStream` | Quota, budget |
 | Per run lookup | A lookup's answers kept for each key until a run ends | `PerRunLookup` | Cache, memo |
+| Expiring map | A bounded map that forgets each entry after a lifetime | `ExpiringMap` | Cache, memo |
+| Worker | A background loop that runs on a timer, when woken, or both | `StolonWorker` | Daemon, poller |
+| Set aside | To move a file that cannot be used to a dated name beside it, so nothing in it is lost | `DatabaseSchema.SetAside`, `JsonFileStore` | Quarantine, archive |
+| Address kind | What kind of network an IP address belongs to | `AddressKind`, `IpAddresses.KindOf` | Scope, zone |
 | Dot segment | A `.` or `..` step in a URL's path | `SsrfGuard.RefuseDotSegments`, `HasDotSegment` | Traversal sequence, path climb |
 
 ## Notifications

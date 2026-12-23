@@ -15,6 +15,7 @@ The package has no runtime assembly. It holds these files, and its targets file 
 | `assets/stolon.d.ts` | The typings of the JavaScript | Copies them to the plugin's `obj/` folder for the editor and never embeds them |
 | `templates/*.html` | The HTML templates, such as `status.html` | Embeds each as `<RootNamespace>.Templates.<name>.html` |
 | `build/Siphonophore.Stolon.targets` and `build/Siphonophore.Stolon.Translations.targets` | The build wiring | Runs in every build of the plugin |
+| `build/BannedSymbols.txt` | The calls the guides rule out, such as `Thread.Sleep`, a blocking wait, and `new HttpClient()` | Hands it to `Microsoft.CodeAnalysis.BannedApiAnalyzers` when the plugin references it |
 | `tasks/net10.0/Siphonophore.Stolon.Tasks.dll` | The translations task | Runs inside MSBuild to check and build the translations, and never reaches the plugin |
 | `jellyfin/` | Jellyfin's strings, one file per language for the web client and the server, with their source and license | Takes the declared Jellyfin strings from it, and checks the local strings against it |
 | `LICENSE` | The GNU General Public License v3.0 | Nothing |
@@ -39,6 +40,7 @@ In these pages, "plugin" means the consuming Jellyfin plugin, "task" means a Jel
 | `ActivitySummary` | Sums events into one activity entry per outcome. | [Activity Log](activity-log.md#activitysummary) |
 | `ActivityTally` | Holds the counts an outcome's overview is built from. | [Activity Log](activity-log.md#activitytally) |
 | `ActivityText` | Shared wording for counts, plurals, lists, and sentences. | [Activity Log](activity-log.md#activitytext) |
+| `AddressKind` | What kind of network an IP address belongs to. | [Security and Secrets](security-and-secrets.md#addresskind) |
 | `AtomicFile` | Replaces a file through a temp file so a reader never sees half of it. | [Files and Paths](files-and-paths.md#atomicfile) |
 | `BackoffPolicy` | A stateless exponential pause for a repeatedly failing record. | [HTTP and Resilience](http-and-resilience.md#backoffpolicy) |
 | `BackoffState` | The failure count and pause deadline a caller stores per record. | [HTTP and Resilience](http-and-resilience.md#backoffstate) |
@@ -49,11 +51,13 @@ In these pages, "plugin" means the consuming Jellyfin plugin, "task" means a Jel
 | `StolonRetryOptions` | The attempts, waits, and timeout of a retry handler. | [HTTP and Resilience](http-and-resilience.md#baseretryoptions) |
 | `StolonTranslations` | The plugin's strings in a language, with fallback, formatting, the endpoint answer, and the language of a request. | [Translations](translations.md#basetranslations) |
 | `ByteSize` | Binary byte counts as `long` constants. | [Streams and Throttling](streams-and-throttling.md#bytesize) |
+| `CancellationChecks` | Tells a timeout from a caller that gave up. | [HTTP and Resilience](http-and-resilience.md#cancellationchecks) |
 | `CappedReadStream` | A read through stream that throws past a limit. | [Streams and Throttling](streams-and-throttling.md#cappedreadstream) |
 | `CircuitBreaker` | Stops calls to a named service after repeated failures, for a cooldown. | [HTTP and Resilience](http-and-resilience.md#circuitbreaker) |
 | `ConcurrentTaskRunner` | Runs a worker over items with bounded parallelism and progress. | [Plugin and Tasks](plugin-and-tasks.md#concurrenttaskrunner) |
 | `DatabaseSchema` | Versions a SQLite database with a minimum reader and a backup. | [Data and Storage](data-and-storage.md#databaseschema) |
 | `DiskSpace` | Reads the free space on the volume that holds a path. | [Files and Paths](files-and-paths.md#diskspace) |
+| `ExpiringMap` | A bounded map that forgets each entry after a lifetime. | [Data and Storage](data-and-storage.md#expiringmap) |
 | `FaviconResolver` | Finds the web client's favicon on disk. | [Pages and Templates](pages-and-templates.md#faviconresolver) |
 | `FileNameSanitizer` | Makes a string a safe cross-platform file name. | [Files and Paths](files-and-paths.md#filenamesanitizer) |
 | `FolderProbe` | Checks whether a folder can be written by trying it. | [Files and Paths](files-and-paths.md#folderprobe) |
@@ -66,6 +70,7 @@ In these pages, "plugin" means the consuming Jellyfin plugin, "task" means a Jel
 | `HttpResult` | The status and body that `StolonHttp` returns. | [HTTP and Resilience](http-and-resilience.md#httpresult) |
 | `HttpRetry` | Names the statuses worth asking again and reads Retry-After. | [HTTP and Resilience](http-and-resilience.md#httpretry) |
 | `INotifyHeldStore` | The plugin's store for Jellyfin messages that wait for a device. | [Notifications](notifications.md#inotifyheldstore) |
+| `IpAddresses` | Names, masks, and reads IP addresses and networks. | [Security and Secrets](security-and-secrets.md#ipaddresses) |
 | `ItemTitles` | Names a library item as Jellyfin does. | [Text and Formatting](text-and-formatting.md#itemtitles) |
 | `IWebPushStore` | The plugin's store for the VAPID keys and web push subscriptions. | [Notifications](notifications.md#iwebpushstore) |
 | `JsonFileStore` | A thread-safe atomic JSON file for one value. | [Data and Storage](data-and-storage.md#jsonfilestore) |
@@ -90,22 +95,30 @@ In these pages, "plugin" means the consuming Jellyfin plugin, "task" means a Jel
 | `PerRunLookup` | Remembers a lookup's answer for each key until a run clears it. | [Data and Storage](data-and-storage.md#perrunlookup) |
 | `PluginBase` | The plugin base class with locked configuration and shared pages. | [Plugin and Tasks](plugin-and-tasks.md#pluginbase) |
 | `PluginScheduledTask` | A scheduled task base with defaults and trigger helpers. | [Plugin and Tasks](plugin-and-tasks.md#pluginscheduledtask) |
+| `ProcessRunOptions` | The limits of one program run. | [Plugin and Tasks](plugin-and-tasks.md#processrunoptions) |
+| `ProcessRunResult` | How a program run ended. | [Plugin and Tasks](plugin-and-tasks.md#processrunresult) |
+| `ProcessRunner` | Runs a program within a time limit and an output limit. | [Plugin and Tasks](plugin-and-tasks.md#processrunner) |
 | `ProgressReportingStream` | A write through stream that reports a download's progress in whole percent steps. | [Streams and Throttling](streams-and-throttling.md#progressreportingstream) |
 | `ProtectedJsonFileStore` | A JSON file for one value, encrypted and owner only, for secrets. | [Data and Storage](data-and-storage.md#protectedjsonfilestore) |
 | `PublicPage` | Hardening headers and the favicon for standalone pages. | [Pages and Templates](pages-and-templates.md#publicpage) |
 | `RateUtilities` | Converts Mbps and older units to bytes per second. | [Streams and Throttling](streams-and-throttling.md#rateutilities) |
 | `RedirectRefusingHandler` | A handler that refuses a redirect and names the address it pointed to. | [HTTP and Resilience](http-and-resilience.md#redirectrefusinghandler) |
 | `RetryPolicy` | Exponential backoff retry for transient exceptions. | [HTTP and Resilience](http-and-resilience.md#retrypolicy) |
+| `ScaledProgress` | Maps a step's progress onto its share of a whole, in order. | [Plugin and Tasks](plugin-and-tasks.md#scaledprogress) |
 | `SchemaAction` | What opening a database did or what the caller must do next. | [Data and Storage](data-and-storage.md#schemaaction) |
 | `SecretCompare` | Constant time secret comparison and random tokens. | [Security and Secrets](security-and-secrets.md#secretcompare) |
 | `SecretJson` | The JSON options of a server copy, and a whole copy made through them. | [Security and Secrets](security-and-secrets.md#secretjson) |
 | `SecretProtector` | Encrypts plugin secrets at rest with Data Protection. | [Security and Secrets](security-and-secrets.md#secretprotector) |
 | `ServiceCollectionExtensions` | DI registration for the activity logger, the secret protector, and the notifier. | [Plugin and Tasks](plugin-and-tasks.md#servicecollectionextensions) |
+| `SingleFlight` | Shares one running piece of work per key. | [HTTP and Resilience](http-and-resilience.md#singleflight) |
+| `SlidingWindowLimiter` | Limits how often each caller may do something. | [HTTP and Resilience](http-and-resilience.md#slidingwindowlimiter) |
 | `SpeedBucket` | A bytes per second rate that several streams share. | [Streams and Throttling](streams-and-throttling.md#speedbucket) |
+| `SqliteConnections` | Opens SQLite connections, and replaces a database that cannot be used. | [Data and Storage](data-and-storage.md#sqliteconnections) |
 | `SsrfGuard` | Refuses private, loopback, link local, and other unsafe targets. | [HTTP and Resilience](http-and-resilience.md#ssrfguard) |
 | `StableSecretProtection` | Builds the provider and protector with launch-independent keys. | [Security and Secrets](security-and-secrets.md#stablesecretprotection) |
 | `StatusPage` | Renders the themed standalone status card, or serves its screens in the web client shell. | [Pages and Templates](pages-and-templates.md#statuspage) |
 | `StatusPageScreen` | A screen of the web client status page. | [Pages and Templates](pages-and-templates.md#statuspagescreen) |
+| `StolonWorker` | The base of a background loop that runs on a timer or when woken. | [Plugin and Tasks](plugin-and-tasks.md#stolonworker) |
 | `StreamLimits` | Reads a stream into memory with a size limit. | [Streams and Throttling](streams-and-throttling.md#streamlimits) |
 | `StreamUtilities` | Copies a stream, alone or under a shared speed limit. | [Streams and Throttling](streams-and-throttling.md#streamutilities) |
 | `StringNormalizationUtility` | Puts a list of strings in a canonical form. | [Text and Formatting](text-and-formatting.md#stringnormalizationutility) |
@@ -132,13 +145,13 @@ In these pages, "plugin" means the consuming Jellyfin plugin, "task" means a Jel
 
 | Page | Covers |
 | :--- | :--- |
-| [Plugin and Tasks](plugin-and-tasks.md) | The plugin base, scheduled tasks, bounded parallel work, and DI registration. |
-| [HTTP and Resilience](http-and-resilience.md) | Outbound HTTP, the SSRF guard, retries, the circuit breaker, and backoff. |
-| [Security and Secrets](security-and-secrets.md) | Secrets at rest, constant time comparison, and URL checks. |
+| [Plugin and Tasks](plugin-and-tasks.md) | The plugin base, scheduled tasks, background workers, bounded parallel work, programs, and DI registration. |
+| [HTTP and Resilience](http-and-resilience.md) | Outbound HTTP, the SSRF guard, retries, the circuit breaker, backoff, rate limits, and shared requests. |
+| [Security and Secrets](security-and-secrets.md) | Secrets at rest, constant time comparison, URL checks, and IP addresses. |
 | [Files and Paths](files-and-paths.md) | File names, atomic and owner only writes, folder probes, free space, and folder containment. |
 | [Streams and Throttling](streams-and-throttling.md) | Speed limits, shared rates, meters, and size caps. |
 | [Text and Formatting](text-and-formatting.md) | Log and JavaScript escaping, titles, string lists, and hashes. |
-| [Data and Storage](data-and-storage.md) | SQLite versioning, JSON state and secret files, per run lookups, web client JSON, and paged results. |
+| [Data and Storage](data-and-storage.md) | SQLite connections and versioning, an expiring map, JSON state and secret files, per run lookups, web client JSON, and paged results. |
 | [Pages and Templates](pages-and-templates.md) | Standalone status pages, templates, favicons, and the standalone page script. |
 | [Activity Log](activity-log.md) | Single and summed entries in Jellyfin's activity log. |
 | [Translations](translations.md) | The plugin's strings in each language, for C# text and for its pages. |
@@ -150,7 +163,7 @@ In these pages, "plugin" means the consuming Jellyfin plugin, "task" means a Jel
 2. Derive the plugin class from `PluginBase`, and yield `GetSharedPages("<prefix>")` from `GetPages`.
 3. Choose one stable plugin name for secrets, use the assembly name, and never change it.
 4. In the service registrator, call `AddPluginSecretProtector(name)` and `AddActivityLogger()` as needed. See [ServiceCollectionExtensions](plugin-and-tasks.md#servicecollectionextensions).
-5. Derive tasks from `PluginScheduledTask`.
+5. Derive tasks from `PluginScheduledTask`, and background loops from `StolonWorker`. Reference `Microsoft.CodeAnalysis.BannedApiAnalyzers` with `PrivateAssets="all"`, so a blocking call fails the build.
 6. Own the dispose of any `ActivitySummary` you create, so waiting events are written on shutdown.
 7. For standalone pages, serve `StatusPage.Render` output with `PublicPage.ApplyHardeningHeaders` and a sibling `favicon.ico` route. For a user page, declare a `HostedPage` and serve it from a controller action.
 8. For translations, add `Localization/en-us.json` and the `JellyfinString` items, and an endpoint that returns `StolonTranslations.Serve`. See [Translations](../../Translations.md).

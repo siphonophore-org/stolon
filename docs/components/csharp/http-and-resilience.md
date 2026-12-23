@@ -106,6 +106,8 @@ using var client = new HttpClient(SsrfGuard.PublicOnly.CreateHandler());
 **Gotchas**
 
 * Validation alone is not enough, since a name can answer differently when the request connects. The handler from `CreateHandler` classifies the addresses again at connect time and connects to the ones it checked.
+* `CreateHandler(connectTimeout, decompression)` gives the same handler with its own connect limit. Pass `DecompressionMethods.None` for a client that asks for ranges or checks a signature over the bytes as sent.
+* The handler never uses a proxy. With one, the connect check would see the proxy's address and not the target's. A handler you build around the guard's checks yourself needs `UseProxy = false` too.
 * If you build your own client from the handler, follow redirects yourself and ask `IsRedirectAllowed` first.
 * Link local addresses, which include `169.254.169.254`, and multicast, unspecified, broadcast, `240.0.0.0/4`, and IPv6 site local addresses are refused whatever the setting. Loopback, private, carrier grade NAT, and unique local addresses are refused unless the private network is allowed.
 * An IPv6 address that carries an IPv4 address is judged as the IPv4 address it carries. The decimal, hex, and octal forms of an IPv4 host are classified too.
@@ -154,6 +156,7 @@ var result = await RetryPolicy.ExecuteWithRetryAsync(
 
 * The wait before retry n is 1000 ms times 2 to the power n minus 1, capped at 30000 ms, then jittered by up to a quarter either way.
 * Transient means an `HttpRequestException` with no status or with 408, 429, 500, 502, 503, or 504, a timeout, an `IOException` that is not a missing file, folder, or drive or a path that is too long, a `SocketException`, or any exception wrapping one of these. Everything else is rethrown on the first occurrence.
+* A failure `HttpRetry.IsPermanent` names is rethrown at once, even inside an `HttpRequestException` with no status.
 * Each retry logs at Debug. Running out of retries rethrows the original exception and logs nothing, so the caller logs it once.
 * A `maxRetries` below zero never runs the operation and throws `InvalidOperationException`.
 * `logger` is not null-checked and is used only when a failure happens.
@@ -174,6 +177,7 @@ if (HttpRetry.IsGatewayTransient(response.StatusCode))
 **Gotchas**
 
 * `IsTransient` is 408, 429, and 500 to 599. `IsGatewayTransient` is 408, 429, 502, 503, and 504.
+* `IsPermanent` is true for an address `SsrfGuard` refused and for a TLS failure such as a certificate that is not trusted. It reads the inner exceptions too.
 * `RetryAfter` reads the seconds form and the date form. It returns null for a missing header, a zero wait, or a date in the past, and never more than the cap.
 
 ## StolonRetryHandler
@@ -309,3 +313,59 @@ catch (HttpRequestException)
 * `IsBackingOff` and `RecordFailure` read `DateTime.UtcNow` unless a time is passed, so a test passes its own.
 * `RecordSuccess` is an instance method that ignores the instance and returns `BackoffState.Initial`.
 * The policy holds no mutable state and is safe to share across threads.
+
+## CancellationChecks
+
+Tells a caller that gave up from a server that was too slow. An `HttpClient` that times out throws the same `OperationCanceledException` a stopped task does, so a catch of `HttpRequestException` alone lets every timeout through.
+
+```csharp
+try
+{
+    return await client.GetStringAsync(url, cancellationToken).ConfigureAwait(false);
+}
+catch (Exception ex) when (ex.IsUnreachable(cancellationToken))
+{
+    return null;
+}
+```
+
+**Gotchas**
+
+* Pass the caller's own token, not a linked one with a time limit. A linked token is cancelled by both, so the two look alike.
+* `IsUnreachable` covers a failed request, a dropped connection, and a timeout. It is false once the caller cancelled, so the cancellation goes on to end the work.
+
+## SlidingWindowLimiter
+
+Limits how often each caller may do something within a sliding window, such as calls to an anonymous endpoint per client.
+
+```csharp
+private readonly SlidingWindowLimiter<IPNetwork> _joins = new(limit: 10, window: TimeSpan.FromMinutes(1));
+
+var client = IpAddresses.Normalize(address);
+if (!_joins.TryAcquire(IpAddresses.NetworkOf(client, client.AddressFamily == AddressFamily.InterNetworkV6 ? 64 : 32)))
+{
+    return StatusCode(StatusCodes.Status429TooManyRequests);
+}
+```
+
+**Gotchas**
+
+* A refused call is not counted, so a caller that keeps trying is let back in on time. `RetryAfterSeconds` says when.
+* Key an IPv6 client by its /64 network. One client holds a whole one and can use a new address for every call.
+* Counts live in memory. They start over with the server, and past the capacity the caller idle longest is forgotten.
+
+## SingleFlight
+
+Runs one piece of work per key at a time, and gives everyone who asks for the key meanwhile the same answer.
+
+```csharp
+private readonly SingleFlight<string, Poster?> _loading = new();
+
+var poster = await _loading.RunAsync(id, token => DownloadAsync(id, token), cancellationToken).ConfigureAwait(false);
+```
+
+**Gotchas**
+
+* The answer is not kept. Pair it with an `ExpiringMap` to remember it.
+* The caller's token stops only its wait. The work gets the lifetime token from the constructor, so give the work its own time limit.
+* A failure reaches everyone who was waiting, and the next ask tries again.
