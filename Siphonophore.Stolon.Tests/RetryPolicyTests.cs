@@ -193,4 +193,27 @@ public class RetryPolicyTests
                 NullLogger.Instance,
                 "op"));
     }
+
+    /// <summary>
+    /// An address the guard refused is tried once.
+    /// True: the refusal reaches the caller at once.
+    /// False: the policy would back off and ask again for an answer that cannot change.
+    /// </summary>
+    [Fact]
+    public async Task ExecuteWithRetryAsync_RefusedAddress_IsNotRetried()
+    {
+        var calls = 0;
+        await Assert.ThrowsAsync<HttpRequestException>(() => RetryPolicy.ExecuteWithRetryAsync<int>(
+            _ =>
+            {
+                calls++;
+                throw new HttpRequestException(SsrfGuard.RefusalPrefix + "loopback");
+            },
+            3,
+            NullLogger.Instance,
+            "test",
+            CancellationToken.None));
+
+        Assert.Equal(1, calls);
+    }
 }

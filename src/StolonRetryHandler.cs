@@ -118,7 +118,7 @@ public sealed class StolonRetryHandler : DelegatingHandler
                 await _delay(BackoffFor(attempt), cancellationToken).ConfigureAwait(false);
                 continue;
             }
-            catch (HttpRequestException ex) when (!last && ex.StatusCode is null && !IsPermanent(ex))
+            catch (HttpRequestException ex) when (!last && ex.StatusCode is null && !HttpRetry.IsPermanent(ex))
             {
                 // No status means the connection failed or dropped. A refused redirect carries its status and is not retried.
                 await _delay(BackoffFor(attempt), cancellationToken).ConfigureAwait(false);
@@ -141,20 +141,6 @@ public sealed class StolonRetryHandler : DelegatingHandler
         using var deadline = new CancellationTokenSource(_attemptTimeout, _time);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
         return await base.SendAsync(request, linked.Token).ConfigureAwait(false);
-    }
-
-    private static bool IsPermanent(Exception ex)
-    {
-        for (var inner = ex; inner is not null; inner = inner.InnerException)
-        {
-            if (inner is System.Security.Authentication.AuthenticationException
-                || inner.Message.StartsWith(SsrfGuard.RefusalPrefix, StringComparison.Ordinal))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private TimeSpan BackoffFor(int attempt)

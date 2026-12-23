@@ -1,6 +1,7 @@
 using System;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Security.Authentication;
 
 namespace Siphonophore.Stolon;
 
@@ -37,6 +38,26 @@ public static class HttpRetry
             or HttpStatusCode.BadGateway
             or HttpStatusCode.ServiceUnavailable
             or HttpStatusCode.GatewayTimeout;
+
+    /// <summary>
+    /// Checks whether a failure to connect can never pass by itself.
+    /// That is a refusal by <see cref="SsrfGuard"/>, or a TLS failure such as a certificate that is not trusted.
+    /// </summary>
+    /// <param name="exception">The failure. Its inner exceptions are read too.</param>
+    /// <returns><c>true</c> when asking again would fail the same way.</returns>
+    public static bool IsPermanent(Exception exception)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+        for (var inner = exception; inner is not null; inner = inner.InnerException)
+        {
+            if (inner is AuthenticationException || inner.Message.StartsWith(SsrfGuard.RefusalPrefix, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>
     /// Reads how long a server asked the caller to wait, from the Retry-After header in either its seconds form or its date form.

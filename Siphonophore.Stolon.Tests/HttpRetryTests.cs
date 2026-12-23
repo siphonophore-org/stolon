@@ -139,4 +139,17 @@ public class HttpRetryTests
     {
         Assert.Throws<ArgumentNullException>(() => HttpRetry.RetryAfter(null!, TimeSpan.FromSeconds(1)));
     }
+
+    /// <summary>
+    /// A refused address and a failed certificate are permanent, however deep they sit.
+    /// True: neither is asked again.
+    /// False: a retry would wait only to fail the same way.
+    /// </summary>
+    [Fact]
+    public void IsPermanent_FindsRefusalsAndTlsFailures()
+    {
+        Assert.True(HttpRetry.IsPermanent(new HttpRequestException("x", new HttpRequestException(SsrfGuard.RefusalPrefix + "loopback"))));
+        Assert.True(HttpRetry.IsPermanent(new HttpRequestException("x", new System.Security.Authentication.AuthenticationException("bad certificate"))));
+        Assert.False(HttpRetry.IsPermanent(new HttpRequestException("connection refused")));
+    }
 }

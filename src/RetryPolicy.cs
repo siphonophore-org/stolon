@@ -14,7 +14,7 @@ namespace Siphonophore.Stolon;
 /// A transient fault is an <see cref="HttpRequestException"/> with no status or a status of 408, 429, 500, 502, 503, or 504,
 /// a timeout, a socket error, or an I/O error other than a missing file, folder, drive, or a path that is too long.
 /// An exception that wraps one of these as its inner exception counts too.
-/// A bare exception of any other type is not retried, and neither is a cancelled token.
+/// A bare exception of any other type is not retried, and neither is a cancelled token or a failure <see cref="HttpRetry.IsPermanent"/> names.
 /// The wait starts at one second and doubles per attempt up to 30 seconds, then varies by up to a quarter either way.
 /// </remarks>
 public static class RetryPolicy
@@ -55,7 +55,7 @@ public static class RetryPolicy
             {
                 throw;
             }
-            catch (Exception ex) when (IsTransientException(ex))
+            catch (Exception ex) when (!HttpRetry.IsPermanent(ex) && IsTransientException(ex))
             {
                 attempt++;
 
