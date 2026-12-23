@@ -1,0 +1,19 @@
+M:System.Threading.Thread.Sleep(System.Int32);It holds a server thread. Await Task.Delay instead.
+M:System.Threading.Thread.Sleep(System.TimeSpan);It holds a server thread. Await Task.Delay instead.
+M:System.Threading.Tasks.Task.Wait;It holds a server thread. Await the task instead.
+M:System.Threading.Tasks.Task.Wait(System.Int32);It holds a server thread. Await the task instead.
+M:System.Threading.Tasks.Task.Wait(System.TimeSpan);It holds a server thread. Await the task instead.
+M:System.Threading.Tasks.Task.Wait(System.Threading.CancellationToken);It holds a server thread. Await the task instead.
+M:System.Threading.Tasks.Task.Wait(System.Int32,System.Threading.CancellationToken);It holds a server thread. Await the task instead.
+M:System.Threading.Tasks.Task.Wait(System.TimeSpan,System.Threading.CancellationToken);It holds a server thread. Await the task instead.
+P:System.Threading.Tasks.Task`1.Result;It holds a server thread. Await the task instead.
+M:System.Runtime.CompilerServices.TaskAwaiter.GetResult;It holds a server thread. Await the task instead.
+M:System.Runtime.CompilerServices.TaskAwaiter`1.GetResult;It holds a server thread. Await the task instead.
+M:System.Runtime.CompilerServices.ConfiguredTaskAwaitable.ConfiguredTaskAwaiter.GetResult;It holds a server thread. Await the task instead.
+M:System.Runtime.CompilerServices.ConfiguredTaskAwaitable`1.ConfiguredTaskAwaiter.GetResult;It holds a server thread. Await the task instead.
+M:System.Net.Http.HttpClient.#ctor;Take a client from IHttpClientFactory, so connections are pooled.
+M:System.Net.Http.HttpClient.#ctor(System.Net.Http.HttpMessageHandler);Take a client from IHttpClientFactory, so connections are pooled.
+M:System.Net.Http.HttpClient.#ctor(System.Net.Http.HttpMessageHandler,System.Boolean);Take a client from IHttpClientFactory, so connections are pooled.
+P:System.Threading.Tasks.ValueTask`1.Result;It holds a server thread. Await the task instead.
+M:System.Runtime.CompilerServices.ValueTaskAwaiter.GetResult;It holds a server thread. Await the task instead.
+M:System.Runtime.CompilerServices.ValueTaskAwaiter`1.GetResult;It holds a server thread. Await the task instead.

@@ -1294,4 +1294,21 @@ public class SsrfGuardTests
         Assert.NotNull(error);
         Assert.Equal(0, lookups);
     }
+
+    /// <summary>
+    /// A handler with its own limits keeps the guard's protections.
+    /// True: the proxy stays off and redirects stay refused, so the connect check sees the real target.
+    /// False: setting a timeout would open a way around the guard.
+    /// </summary>
+    [Fact]
+    public void CreateHandler_WithLimits_KeepsTheProtections()
+    {
+        using var handler = SsrfGuard.PublicOnly.CreateHandler(TimeSpan.FromSeconds(7), System.Net.DecompressionMethods.None);
+
+        Assert.Equal(TimeSpan.FromSeconds(7), handler.ConnectTimeout);
+        Assert.Equal(System.Net.DecompressionMethods.None, handler.AutomaticDecompression);
+        Assert.False(handler.UseProxy);
+        Assert.False(handler.AllowAutoRedirect);
+        Assert.NotNull(handler.ConnectCallback);
+    }
 }

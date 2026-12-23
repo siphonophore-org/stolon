@@ -366,8 +366,26 @@ public sealed class SsrfGuard
         PooledConnectionLifetime = TimeSpan.FromMinutes(2),
     };
 
+    /// <summary>
+    /// Creates the handler <see cref="CreateHandler()"/> does, with its own connect limit and decompression.
+    /// </summary>
+    /// <param name="connectTimeout">How long a connection may take to open.</param>
+    /// <param name="decompression">The encodings the handler asks for and unpacks. <see cref="DecompressionMethods.None"/> hands over the bytes as sent, for a client that asks for ranges or checks a signature.</param>
+    /// <returns>A new handler. The caller owns it.</returns>
+    public SocketsHttpHandler CreateHandler(TimeSpan connectTimeout, DecompressionMethods decompression = DecompressionMethods.All)
+    {
+        var handler = CreateHandler();
+        handler.ConnectTimeout = connectTimeout;
+        handler.AutomaticDecompression = decompression;
+        return handler;
+    }
+
     private static HttpClient BuildClient(bool allowPrivateNetwork)
-        => new(new SsrfGuard(allowPrivateNetwork).CreateHandler(), disposeHandler: true) { Timeout = Timeout.InfiniteTimeSpan };
+    {
+#pragma warning disable RS0030 // One client per setting lives for the process.
+        return new(new SsrfGuard(allowPrivateNetwork).CreateHandler(), disposeHandler: true) { Timeout = Timeout.InfiniteTimeSpan };
+#pragma warning restore RS0030
+    }
 
     private static async Task<IPAddress[]> ResolveAsync(string host, CancellationToken cancellationToken)
         => await Dns.GetHostAddressesAsync(host, cancellationToken).ConfigureAwait(false);

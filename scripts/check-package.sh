@@ -9,6 +9,7 @@ LISTING=$(unzip -Z1 "${PACKAGE}")
 MISSING=0
 for ENTRY in \
   build/Siphonophore.Stolon.targets \
+  build/BannedSymbols.txt \
   build/Siphonophore.Stolon.Translations.targets \
   tasks/net10.0/Siphonophore.Stolon.Tasks.dll \
   assets/stolon.css \

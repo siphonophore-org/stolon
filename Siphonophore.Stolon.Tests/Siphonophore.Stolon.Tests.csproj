@@ -26,6 +26,12 @@
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.12" />
   </ItemGroup>
 
+  <!-- Holds src to the calls build/BannedSymbols.txt rules out, as in a plugin. The tests are exempt in .editorconfig. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
+    <AdditionalFiles Include="..\build\BannedSymbols.txt" />
+  </ItemGroup>
+
   <!-- Compile the shipped source under test, exactly as a consuming plugin does via the targets file. -->
   <ItemGroup>
     <Compile Include="..\src\*.cs" />

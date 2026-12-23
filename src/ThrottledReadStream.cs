@@ -25,8 +25,10 @@ public sealed class ThrottledReadStream : Stream
     /// </summary>
     /// <param name="inner">The stream to read from. It is disposed with this wrapper.</param>
     /// <param name="bucket">The rate, shared with any other stream held to it.</param>
+#pragma warning disable RS0030 // A synchronous read has no other way to wait.
     public ThrottledReadStream(Stream inner, SpeedBucket bucket)
         : this(inner, bucket, Task.Delay, Thread.Sleep)
+#pragma warning restore RS0030
     {
     }
 

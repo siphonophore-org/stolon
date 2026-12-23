@@ -33,6 +33,14 @@
   </ItemGroup>
 
   <!--
+    The calls Stolon's guides rule out inside Jellyfin's process. A plugin that references
+    Microsoft.CodeAnalysis.BannedApiAnalyzers gets a warning for each one, and the list does nothing without it.
+  -->
+  <ItemGroup>
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" Visible="false" />
+  </ItemGroup>
+
+  <!--
     Copies the typings of the shared JS to obj/stolon.d.ts, so a plugin's jsconfig.json can include them
     for editor checks. Nothing here reaches the plugin assembly.
   -->

@@ -67,6 +67,7 @@
     <!-- Stolon's own strings, built into every plugin by the translations targets. -->
     <None Include="strings/*.json" Pack="true" PackagePath="strings/" />
     <None Include="build/*.targets" Pack="true" PackagePath="build/" />
+    <None Include="build/BannedSymbols.txt" Pack="true" PackagePath="build/" />
     <None Include="README.md" Pack="true" PackagePath="" />
     <None Include="LICENSE" Pack="true" PackagePath="" />
   </ItemGroup>

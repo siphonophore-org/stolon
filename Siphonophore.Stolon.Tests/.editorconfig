@@ -11,3 +11,5 @@ dotnet_diagnostic.CA1034.severity = none
 dotnet_diagnostic.CA2100.severity = none
 # CA2007: xUnit runs tests without a synchronization context, so ConfigureAwait adds nothing.
 dotnet_diagnostic.CA2007.severity = none
+# RS0030: a test may block or build a client. The rule covers the shipped sources only.
+dotnet_diagnostic.RS0030.severity = none
