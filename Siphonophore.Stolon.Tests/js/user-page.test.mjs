@@ -294,7 +294,7 @@ async function signInAlone(options) {
     var screen = createSignIn(Object.assign({ serverId: SERVER, serverName: 'Den', onSignedIn: function (result, remember) { results.push(remember); } }, options || {}));
     document.body.appendChild(screen.element);
     return { screen: screen, results: results, submit: async function (remember) {
-        screen.element.querySelector('#stolonSignInRemember').checked = remember;
+        if (remember !== undefined) screen.element.querySelector('#stolonSignInRemember').checked = remember;
         screen.element.querySelector('#stolonSignInUser').value = 'ana';
         screen.element.querySelector('#stolonSignInPassword').value = 'secret';
         screen.element.querySelector('form').dispatch('submit');
@@ -321,7 +321,7 @@ test('createSignIn with Remember me off keeps no sign-in and turns the web clien
 
 test('createSignIn with keepSignIn false leaves the web client\'s storage alone', async function () {
     var alone = await signInAlone({ keepSignIn: false });
-    await alone.submit(true);
+    await alone.submit();
     assert.deepEqual(alone.results, [true]);
     // The device id is the client's own, kept as the web client keeps it, and nothing of the sign-in is.
     assert.deepEqual(Object.keys(saved), ['_deviceId2']);
@@ -335,18 +335,53 @@ test('Remember me starts as the web client\'s own choice', function () {
     screen.destroy();
 });
 
-test('in the web client frame Remember me is the web client\'s upgraded emby-checkbox, with its outline', function () {
-    document.body.classList.add('stolon-shell');
+test('the sign in screen looks the same in the web client frame, with no forgotten password link', function () {
     globalThis.localStorage = storage([]);
     server({});
-    var screen = createSignIn({ serverId: SERVER, onSignedIn: function () {} });
-    var label = screen.element.querySelector('label.checkboxContainer.emby-checkbox-label.stolon-sign-in-remember');
-    assert.ok(label, 'the label is the container, as the login page has it');
-    var input = label.querySelector('input.emby-checkbox#stolonSignInRemember');
-    assert.equal(input.getAttribute('data-embycheckbox'), 'true');
-    assert.equal(label.querySelector('span.checkboxLabel').textContent, 'Remember me');
-    assert.ok(label.querySelector('.checkboxOutline > .checkboxIcon.checkboxIcon-checked.check'));
-    assert.ok(label.querySelector('.checkboxOutline > .checkboxIcon.checkboxIcon-unchecked'));
-    assert.deepEqual(label.children.map(function (c) { return c.tagName; }), ['INPUT', 'SPAN', 'SPAN']);
-    screen.destroy();
+    var shape = function () {
+        var screen = createSignIn({ serverId: SERVER, icon: 'my/icon.png', onSignedIn: function () {} });
+        var classes = [];
+        (function walk(el) { classes.push(el.tagName + '.' + el.className); (el.children || []).forEach(walk); })(screen.element);
+        assert.equal(screen.element.querySelectorAll('a').length, 0);
+        screen.destroy();
+        return classes;
+    };
+    document.body.classList.remove('stolon-shell');
+    var plain = shape();
+    document.body.classList.add('stolon-shell');
+    assert.deepEqual(shape(), plain);
+    document.body.classList.remove('stolon-shell');
+});
+
+test('a page gives the sign in screen its icon, name, and color, and the accent is used without one', function () {
+    globalThis.localStorage = storage([]);
+    server({});
+    var own = createSignIn({ serverId: SERVER, title: 'Movie Night', icon: 'my/icon.png', color: '#c62828', keepSignIn: false, onSignedIn: function () {} });
+    assert.equal(own.element.querySelector('h1').textContent, 'Movie Night');
+    assert.equal(own.element.querySelector('.stolon-screen-logo').getAttribute('src'), 'my/icon.png');
+    assert.ok(own.element.querySelector('button.stolon-primary').classList.contains('stolon-custom'));
+    assert.equal(own.element.querySelector('#stolonSignInRemember'), null);
+    own.destroy();
+    var base = createSignIn({ serverId: SERVER, onSignedIn: function () {} });
+    assert.ok(!base.element.querySelector('button.stolon-primary').classList.contains('stolon-custom'));
+    base.destroy();
+});
+
+test('a page of its own signs in at the server root it names, as its own device', async function () {
+    globalThis.localStorage = storage([]);
+    server({});
+    var answer = globalThis.fetch;
+    var asked = [];
+    globalThis.fetch = function (path, init) { asked.push([path, (init && init.headers || {}).Authorization || '']); return answer(String(path).replace('http://a/jf/', ''), init); };
+    var results = [];
+    var screen = createSignIn({ serverId: SERVER, root: 'http://a/jf', client: 'Mine', deviceId: 'device0001', keepSignIn: false, onSignedIn: function (r) { results.push(r.AccessToken); } });
+    screen.element.querySelector('#stolonSignInUser').value = 'ana';
+    screen.element.querySelector('#stolonSignInPassword').value = 'secret';
+    screen.element.querySelector('form').dispatch('submit');
+    await settle(); await settle(); await settle();
+    assert.deepEqual(results, [GOOD]);
+    assert.ok(asked.every(function (a) { return a[0].indexOf('http://a/jf/') === 0; }));
+    var sent = asked.filter(function (a) { return /AuthenticateByName/.test(a[0]); })[0][1];
+    assert.match(sent, /Client="Mine".*DeviceId="device0001"/);
+    assert.deepEqual(Object.keys(saved), []);
 });

@@ -368,7 +368,7 @@
     "lib/selection": 1936,
     "lib/settle-cover": 745,
     "lib/settle": 745,
-    "lib/stolon-text": 13563,
+    "lib/stolon-text": 13524,
     "lib/text-case": 3325,
     "lib/thumb": 3240,
     "lib/typeahead": 4407,
@@ -386,7 +386,7 @@
     "number-unit-field": 3511,
     "ordered-list": 1968,
     "overflow-menu": 3720,
-    "page-screens": 14569,
+    "page-screens": 13995,
     "paginated-table": 11158,
     "pagination": 3991,
     "pie-chart": 6308,
@@ -433,12 +433,12 @@
     "tree-view": 7548,
     "usage-meter": 3402,
     "user-multi-selector": 1196,
-    "user-page": 5322,
+    "user-page": 5415,
     "user-selector": 1529,
     "web-client-markup": 39066,
     "web-client-shell": 22503,
     "web-push": 5309,
     "world-map": 7205
   },
-  "bytes": 645354
+  "bytes": 644834
 }

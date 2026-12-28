@@ -96,7 +96,10 @@ Starts a user page that HostedPage serves. It loads the plugin's translations, a
 | :--- | :--- | :--- |
 | `translations` | <code>string</code> | address of the plugin's translations relative to the server root, such as MyPlugin/Translations [optional] |
 | `notFoundMessage` | <code>string</code> | the sentence on the not found screen (default 'This is not the page you are looking for.') |
-| `signInMessage` | <code>string</code> | the sentence on the sign in screen for a viewer who is not signed in (default 'Sign in to Jellyfin to open this page.') |
+| `signInMessage` | <code>string</code> | the sentence on the sign in screen for a viewer who is not signed in (default 'Sign in to Jellyfin to open this page.', or none with a signInTitle) |
+| `signInTitle` | <code>string</code> | the sign in screen's heading, such as the page's name (default 'Sign in to' the server's name) |
+| `signInIcon` | <code>string</code> | the address of the icon over it (default the server's logo) |
+| `signInColor` | <code>string</code> | the color of its Sign in button, as a hex code (default the accent color) |
 | `deniedMessage` | <code>string</code> | the sentence for a viewer who is not an administrator (default 'Only administrators can open this page.') |
 | `notSelectedMessage` | <code>string</code> | the sentence for a viewer a selected users page does not list (default 'This page is for selected people. Ask your server's administrator for access.') |
 | `unreachableMessage` | <code>string</code> | the sentence when the server does not answer (default 'Could not reach the server.') |

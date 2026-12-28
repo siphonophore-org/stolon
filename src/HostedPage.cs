@@ -143,9 +143,13 @@ public sealed class HostedPage
 
     /// <summary>
     /// Gets the address of the icon a phone shows for a web client shell page on its home screen, relative to the server root, such as
-    /// <c>myplugin/icon-180.png</c>, or <c>null</c> for the web client's own touch icon.
+    /// <c>myplugin/icon-180.png</c>, or <c>null</c> for the web client's own touch icon. The sign in screen shows it too, with
+    /// <see cref="Title"/> as its heading.
     /// </summary>
     public string? TouchIcon { get; init; }
+
+    /// <summary>Gets the color of the sign in screen's button, as a hex code such as <c>#c62828</c>, or <c>null</c> for the accent color.</summary>
+    public string? SignInColor { get; init; }
 
     /// <summary>
     /// Gets the users a <see cref="HostedPageAccess.SelectedUsers"/> page admits, read again on every check so a change to the plugin's
@@ -466,8 +470,18 @@ public sealed class HostedPage
     }
 
     // The options the page script starts with.
-    private string ScriptOptions() =>
-        string.IsNullOrEmpty(Translations) ? string.Empty : "{ translations: '" + StringUtilities.EscapeJsString(Translations) + "' }";
+    private string ScriptOptions()
+    {
+        var hasIcon = !string.IsNullOrEmpty(TouchIcon);
+        var options = new[]
+        {
+            (Name: "translations", Value: Translations),
+            (Name: "signInIcon", Value: TouchIcon),
+            (Name: "signInTitle", Value: hasIcon ? Title : null),
+            (Name: "signInColor", Value: SignInColor)
+        }.Where(o => !string.IsNullOrEmpty(o.Value)).Select(o => o.Name + ": '" + StringUtilities.EscapeJsString(o.Value!) + "'").ToList();
+        return options.Count == 0 ? string.Empty : "{ " + string.Join(", ", options) + " }";
+    }
 
     // The value the page script reads from data-stolon-access.
     private static string AccessName(HostedPageAccess access) => access switch

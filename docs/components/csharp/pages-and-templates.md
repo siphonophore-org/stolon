@@ -134,7 +134,8 @@ private static readonly HostedPage Page = new("myplugin", HostedPageAccess.User,
     Translations = "MyPlugin/Translations",
     DetailsTemplate = true,
     Manifest = "things/manifest.webmanifest",
-    TouchIcon = "things/icon-180.png"
+    TouchIcon = "things/icon-180.png",
+    SignInColor = "#c62828"
 };
 
 [HttpGet]
@@ -147,6 +148,7 @@ public ContentResult Things() => Page.Serve(this);
 * `DetailsTemplate` writes the web client's details page template into the page, for `adoptDetailsTemplate`. See [WebClientDetailsTemplate](#webclientdetailstemplate).
 * `Manifest` links a web app manifest, so a browser offers to install the page. See [WebClientApp](#webclientapp).
 * `TouchIcon` names the icon a phone shows for the page on its home screen, relative to the server root. Without it the page links the web client's own touch icon. The page also gives the browser the web client's bar color, `#202020` when the web client sets none.
+* The sign in screen shows `TouchIcon` with `Title` as its heading, and its button in `SignInColor`. Without them it shows the server's logo and name, in the accent color.
 * One page can answer at several addresses, such as `/things` and `/stuff`, from several actions that each call `Serve`. Its base address follows each request's path, and its script reads `location` to tell them apart.
 * The access rules are the same in every frame. A signed out viewer of a `User` page gets the sign in card under the bar.
 * A plugin moves a page between frames with this one property. Its content keeps working, but each frame's look comes from the markup it is written in, Stolon's classes for `UserPage` and the web client's for the other two.

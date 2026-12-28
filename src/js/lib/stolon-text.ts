@@ -20,7 +20,6 @@ export var BASE_TEXT = {
     'ButtonBack': 'Back',
     'ButtonCancel': 'Cancel',
     'ButtonClose': 'Close',
-    'ButtonForgotPassword': 'Forgot password',
     'ButtonInfo': 'Info',
     'ButtonMore': 'More',
     'ButtonPause': 'Pause',

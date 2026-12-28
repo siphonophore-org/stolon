@@ -143,6 +143,27 @@ public sealed class HostedPageTests : IDisposable
     }
 
     /// <summary>
+    /// True: a page with its own icon and color signs people in with them, under its own name.
+    /// False: the sign in screen would show the server's logo and the accent color.
+    /// </summary>
+    [Fact]
+    public void Render_GivesTheSignInScreenTheIconNameAndColor()
+    {
+        var page = new HostedPage("myplugin", HostedPageAccess.User, Fragment())
+        {
+            Title = "Ana's requests",
+            TouchIcon = "things/icon-180.png",
+            SignInColor = "#c62828"
+        };
+
+        var html = page.Render(new PathString("/things"), null, "en-us", null, string.Empty, null);
+
+        Assert.Contains("signInIcon: 'things/icon-180.png'", html, StringComparison.Ordinal);
+        Assert.Contains("signInTitle: '" + StringUtilities.EscapeJsString("Ana's requests") + "'", html, StringComparison.Ordinal);
+        Assert.Contains("signInColor: '#c62828'", html, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// The icon face is placed in a style block, with any closing tag neutralized.
     /// True: the page shows the web client's icons.
     /// False: a crafted stylesheet could close the style block.

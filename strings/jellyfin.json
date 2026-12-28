@@ -10,7 +10,6 @@
     {"key": "ButtonBack"},
     {"key": "ButtonCancel"},
     {"key": "ButtonClose"},
-    {"key": "ButtonForgotPassword", "case": "sentence"},
     {"key": "ButtonInfo"},
     {"key": "ButtonMore"},
     {"key": "ButtonPause"},

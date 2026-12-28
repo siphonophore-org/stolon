@@ -330,7 +330,10 @@ export function stopWebClientShell(): void {
  *   menuItems          : the plugin's own user menu entries, after Settings [optional]
  *   search             : where the bar's search button goes, or false for none (default the web client's search)
  *   follow             : false keeps a status page signed out, even with the viewer's sign-in in this browser (default true)
- *   signInMessage      : the sentence on the sign in screen for a viewer who is not signed in (default 'Sign in to Jellyfin to open this page.')
+ *   signInMessage      : the sentence on the sign in screen for a viewer who is not signed in (default 'Sign in to Jellyfin to open this page.', or none with a signInTitle)
+ *   signInTitle        : the sign in screen's heading, such as the page's name (default 'Sign in to' the server's name)
+ *   signInIcon         : the address of the icon over it (default the server's logo)
+ *   signInColor        : the color of its Sign in button, as a hex code (default the accent color)
  *   notFoundMessage    : the sentence on the not found screen (default 'This is not the page you are looking for.')
  *   deniedMessage      : the sentence for a viewer who is not an administrator (default 'Only administrators can open this page.')
  *   notSelectedMessage : the sentence for a viewer a selected users page does not list (default 'This page is for selected people. Ask your server's administrator for access.')

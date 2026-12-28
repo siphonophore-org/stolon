@@ -1,5 +1,6 @@
 <!-- title: Page Screens -->
 <div class="stolon-user-page-gate" id="signIn"></div>
+<div id="ownSignIn" style="margin-top: 24px;"></div>
 <div id="unauthorized" style="margin-top: 24px;"></div>
 <div id="notFound" style="margin-top: 24px;"></div>
 <div id="failed" style="margin-top: 24px;"></div>
@@ -7,6 +8,9 @@
 const base = await window.__baseReady;
 const signIn = base.createSignIn({ serverId: 'preview', message: 'Sign in to Jellyfin to open this page.', onSignedIn: function () {} });
 document.getElementById('signIn').appendChild(signIn.element);
+const icon = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" fill="#c62828"/><path d="M8 6v12l10-6z" fill="#fff"/></svg>');
+const own = base.createSignIn({ serverId: 'preview', title: 'Movie Night', icon: icon, color: '#c62828', keepSignIn: false, onSignedIn: function () {} });
+document.getElementById('ownSignIn').appendChild(own.element);
 document.getElementById('unauthorized').appendChild(base.createUnauthorized({ message: 'Only administrators can open this page.' }).element);
 document.getElementById('notFound').appendChild(base.createNotFound().element);
 document.getElementById('failed').appendChild(base.createErrorScreen({ message: 'The page could not load. Try again later.' }).element);

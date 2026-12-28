@@ -1,9 +1,11 @@
 import { make, clear } from './lib/dom.js';
 import { stolonText } from './lib/stolon-text.js';
+import { applyColor } from './lib/color.js';
 
-// The screens every hosted page shows in place of its content: sign in, unauthorized, and not found. In the web client
-// frame they use the classes of the web client's own login page (jellyfin-web 12.4, src/controllers/session/login), so
-// Jellyfin's stylesheets, the viewer's theme, and custom CSS draw them. In the user page frame they use the user page kit.
+// The screens every hosted page shows in place of its content: sign in, unauthorized, and not found. The sign in screen
+// looks the same in every frame and on a page that is not hosted at all. In the web client frame the others use the classes
+// of the web client's own login page (jellyfin-web 12.4, src/controllers/session/login), so Jellyfin's stylesheets, the
+// viewer's theme, and custom CSS draw them, and in the user page frame they use the user page kit.
 
 /** What Jellyfin answers to a sign in: the user, their token, and the server they signed in to. */
 export interface SignInResult {
@@ -18,8 +20,12 @@ export interface SignInOptions {
     serverName?: string | null;
     title?: string;
     message?: string;
+    icon?: string;
+    color?: string;
+    root?: string;
     client?: string;
     version?: string;
+    deviceId?: string;
     keepSignIn?: boolean;
     onSignedIn: (result: SignInResult, remember: boolean) => void;
 }
@@ -138,9 +144,9 @@ function deviceName(client: string): string {
     return client;
 }
 
-function clientHeader(client: string, version: string): string {
+function clientHeader(client: string, version: string, device: string): string {
     return 'MediaBrowser Client="' + encodeURIComponent(client) + '", Device="' + encodeURIComponent(deviceName(client))
-        + '", DeviceId="' + encodeURIComponent(deviceId()) + '", Version="' + encodeURIComponent(version) + '"';
+        + '", DeviceId="' + encodeURIComponent(device) + '", Version="' + encodeURIComponent(version) + '"';
 }
 
 // The server's logo, as the web client's login page draws it. In the web client frame it is the web client's own logo element,
@@ -155,6 +161,13 @@ function serverLogo(web: boolean): HTMLElement {
     return logo;
 }
 
+// The page's own icon, which hides when it cannot be read.
+function iconImage(src: string): HTMLElement {
+    var icon = make('img', 'stolon-screen-logo', { src: src, alt: '', decoding: 'async' }) as HTMLImageElement;
+    icon.onerror = function () { icon.hidden = true; };
+    return icon;
+}
+
 // The screen's frame: the server's logo, a heading, a sentence, then the body. Text is always set as text.
 function frame(title: string, message: string | null, web: boolean): { element: HTMLElement; body: HTMLElement; text: HTMLElement | null } {
     var section = make('section', 'stolon-screen' + (web ? ' stolon-screen-web' : ' stolon-user-page-card'), { role: 'region', 'aria-label': title });
@@ -167,8 +180,8 @@ function frame(title: string, message: string | null, web: boolean): { element: 
     return { element: section, body: body, text: text };
 }
 
-function button(text: string, primary: boolean, web: boolean, type?: string): HTMLButtonElement {
-    var cls = web ? 'raised block emby-button' + (primary ? ' button-submit' : '') : 'raised stolon-button stolon-large stolon-fill ' + (primary ? 'stolon-primary' : 'stolon-secondary');
+function button(text: string, primary: boolean, type?: string): HTMLButtonElement {
+    var cls = 'raised stolon-button stolon-large stolon-fill ' + (primary ? 'stolon-primary' : 'stolon-secondary');
     return make('button', cls + ' stolon-screen-button', { type: type || 'button' }, text) as HTMLButtonElement;
 }
 
@@ -177,10 +190,10 @@ function link(text: string, href: string, primary: boolean, web: boolean): HTMLA
     return make('a', cls + ' stolon-screen-button', { href: href }, text) as HTMLAnchorElement;
 }
 
-function field(id: string, label: string, type: string, autocomplete: string, web: boolean): { row: HTMLElement; input: HTMLInputElement } {
-    var row = make('div', web ? 'inputContainer stolon-screen-field' : 'stolon-user-page-field stolon-screen-field');
-    row.appendChild(make('label', web ? 'inputLabel inputLabelUnfocused' : null, { for: id }, label));
-    var input = make('input', web ? 'emby-input' : null, { id: id, name: id, type: type, autocomplete: autocomplete, maxlength: type === 'password' ? '1024' : '256' }) as HTMLInputElement;
+function field(id: string, label: string, type: string, autocomplete: string): { row: HTMLElement; input: HTMLInputElement } {
+    var row = make('div', 'stolon-sign-in-field');
+    row.appendChild(make('label', null, { for: id }, label));
+    var input = make('input', null, { id: id, name: id, type: type, autocomplete: autocomplete, maxlength: type === 'password' ? '1024' : '256' }) as HTMLInputElement;
     if (type === 'text') {
         input.setAttribute('autocapitalize', 'none');
         input.setAttribute('autocorrect', 'off');
@@ -191,91 +204,87 @@ function field(id: string, label: string, type: string, autocomplete: string, we
 }
 
 /**
- * The sign in screen, copied from the web client's own login page: user and password, Remember me, Sign in, Quick Connect
- * when the server has it on, Forgot password, and the server's login disclaimer. It signs in through Jellyfin's own API,
- * never keeps the password past the request, and hands the result to onSignedIn with whether to remember it. As the web
- * client's login page, it keeps a remembered sign-in where the web client keeps its own, so the viewer is signed in to the
- * web client too, and keeps the Remember me choice for the web client's next start.
+ * The sign in screen: the page's icon and name, user and password, Remember me, Sign in, Quick Connect when the server has it
+ * on, and the server's login disclaimer. It looks the same on every page, in the page's own color or Stolon's accent. It signs
+ * in through Jellyfin's own API, never keeps the password past the request, and hands the result to onSignedIn with whether to
+ * remember it. As the web client's login page, it keeps a remembered sign-in where the web client keeps its own, so the viewer
+ * is signed in to the web client too, and keeps the Remember me choice for the web client's next start.
  *
  * @param options {
  *   serverId   : the server's id, which the answer must match (required)
  *   serverName : the server's name, kept with the sign in [optional]
  *   title      : the heading (default 'Sign in to' the server's name, or 'Please sign in' without one)
  *   message    : the sentence under it (default none)
+ *   icon       : the address of the page's own icon (default the server's logo)
+ *   color      : the color of the Sign in button, as a hex code (default the accent color)
+ *   root       : the server root's address, for a page whose base address is another one (default the page's base address)
  *   client     : the client name Jellyfin shows in its devices list (default 'Jellyfin Web')
  *   version    : the client version (default '1.0')
- *   keepSignIn : false keeps nothing in the web client's storage, for a page that keeps the sign-in itself (default true)
+ *   deviceId   : the page's own device id, so its sign-in stands apart from the web client's in this browser (default the web client's)
+ *   keepSignIn : false keeps nothing in the web client's storage and leaves out Remember me, for a page that keeps the sign-in itself (default true)
  *   onSignedIn : called with Jellyfin's answer and whether Remember me was on (required)
  * }
  * @returns { element, destroy }
  */
 export function createSignIn(options: SignInOptions): ScreenHandle {
     var opts = options;
-    var web = inWebClientFrame();
+    var root = opts.root ? opts.root.replace(/\/*$/, '/') : '';
+    var device = opts.deviceId || deviceId();
     var client = opts.client || 'Jellyfin Web';
     var version = opts.version || '1.0';
     var title = opts.title || (opts.serverName ? stolonText('Stolon.SignInTo').replace('{0}', opts.serverName) : stolonText('HeaderPleaseSignIn'));
-    var parts = frame(title, opts.message || null, web);
-    var root = parts.element;
-    root.classList.add('stolon-sign-in');
+    var screen = make('section', 'stolon-screen stolon-sign-in', { role: 'region', 'aria-label': title });
+    screen.appendChild(opts.icon ? iconImage(opts.icon) : serverLogo(inWebClientFrame()));
+    screen.appendChild(make('h1', 'stolon-screen-title', null, title));
+    if (opts.message) screen.appendChild(make('p', 'stolon-screen-text', null, opts.message));
+    var body = make('div', 'stolon-screen-body');
+    screen.appendChild(body);
 
     if (typeof window !== 'undefined' && window.isSecureContext === false) {
-        parts.body.appendChild(make('p', 'stolon-screen-warning' + (web ? ' fieldDescription' : ''), { role: 'note' }, stolonText('Stolon.InsecureSignIn')));
+        body.appendChild(make('p', 'stolon-screen-warning', { role: 'note' }, stolonText('Stolon.InsecureSignIn')));
     }
 
-    var form = make('form', (web ? 'manualLoginForm' : 'stolon-user-page-form') + ' stolon-sign-in-form', { method: 'post', autocomplete: 'on', novalidate: true }) as HTMLFormElement;
-    var user = field('stolonSignInUser', stolonText('LabelUser'), 'text', 'username', web);
-    var password = field('stolonSignInPassword', stolonText('LabelPassword'), 'password', 'current-password', web);
+    var form = make('form', 'stolon-sign-in-form', { method: 'post', autocomplete: 'on', novalidate: true }) as HTMLFormElement;
+    var user = field('stolonSignInUser', stolonText('LabelUser'), 'text', 'username');
+    var password = field('stolonSignInPassword', stolonText('LabelPassword'), 'password', 'current-password');
     form.appendChild(user.row);
     form.appendChild(password.row);
 
-    var remember = make('input', web ? 'emby-checkbox' : null, { type: 'checkbox', id: 'stolonSignInRemember' }) as HTMLInputElement;
-    remember.checked = autoLogin();
-    if (web) {
-        // The web client login page's Remember me once its emby-checkbox upgrades: the label is the container, and the box is its outline.
-        var webRemember = make('label', 'checkboxContainer emby-checkbox-label stolon-sign-in-remember');
-        remember.setAttribute('data-embycheckbox', 'true');
-        webRemember.appendChild(remember);
-        webRemember.appendChild(make('span', 'checkboxLabel', null, stolonText('RememberMe')));
-        var outline = make('span', 'checkboxOutline');
-        outline.appendChild(make('span', 'material-icons checkboxIcon checkboxIcon-checked check', { 'aria-hidden': 'true' }));
-        outline.appendChild(make('span', 'material-icons checkboxIcon checkboxIcon-unchecked', { 'aria-hidden': 'true' }));
-        webRemember.appendChild(outline);
-        form.appendChild(webRemember);
-    } else {
-        var rememberRow = make('div', 'stolon-sign-in-remember');
-        var rememberLabel = make('label', 'stolon-check-row');
+    var remember = make('input', null, { type: 'checkbox', id: 'stolonSignInRemember' }) as HTMLInputElement;
+    remember.checked = opts.keepSignIn === false || autoLogin();
+    if (opts.keepSignIn !== false) {
+        var rememberLabel = make('label', 'stolon-sign-in-remember');
         rememberLabel.appendChild(remember);
         rememberLabel.appendChild(make('span', null, null, stolonText('RememberMe')));
-        rememberRow.appendChild(rememberLabel);
-        form.appendChild(rememberRow);
+        form.appendChild(rememberLabel);
     }
 
-    var submit = button(stolonText('ButtonSignIn'), true, web, 'submit');
-    var quick = button(stolonText('ButtonUseQuickConnect'), false, web);
+    var submit = button(stolonText('ButtonSignIn'), true, 'submit');
+    if (opts.color) {
+        applyColor(submit, opts.color);
+        applyColor(form, opts.color);
+    }
+    var quick = button(stolonText('ButtonUseQuickConnect'), false);
     quick.hidden = true;
-    var error = make('div', 'stolon-screen-error' + (web ? ' formError' : ''), { role: 'alert', 'aria-live': 'assertive' });
+    var error = make('div', 'stolon-screen-error', { role: 'alert', 'aria-live': 'assertive' });
     form.appendChild(submit);
     form.appendChild(quick);
     form.appendChild(error);
-    parts.body.appendChild(form);
+    body.appendChild(form);
 
     var quickPanel = make('div', 'stolon-sign-in-quick-connect', { role: 'status', 'aria-live': 'polite' });
     quickPanel.hidden = true;
-    var quickPrompt = make('p', 'stolon-screen-text' + (web ? ' secondaryText' : ''), null, stolonText('Stolon.QuickConnectPrompt'));
+    var quickPrompt = make('p', 'stolon-screen-text', null, stolonText('Stolon.QuickConnectPrompt'));
     var quickCode = make('p', 'stolon-sign-in-code');
-    var quickCancel = button(stolonText('ButtonCancel'), false, web);
+    var quickCancel = button(stolonText('ButtonCancel'), false);
     quickPanel.appendChild(quickPrompt);
     quickPanel.appendChild(quickCode);
     quickPanel.appendChild(quickCancel);
-    parts.body.appendChild(quickPanel);
+    body.appendChild(quickPanel);
 
-    var after = make('div', 'stolon-sign-in-after');
-    after.appendChild(link(stolonText('ButtonForgotPassword'), 'web/#/forgotpassword', false, web));
-    var disclaimer = make('p', 'stolon-sign-in-disclaimer' + (web ? ' fieldDescription' : ''));
+    var disclaimer = make('p', 'stolon-sign-in-disclaimer');
     disclaimer.hidden = true;
-    after.appendChild(disclaimer);
-    parts.body.appendChild(after);
+    body.appendChild(disclaimer);
 
     var busy = false;
     var destroyed = false;
@@ -287,9 +296,9 @@ export function createSignIn(options: SignInOptions): ScreenHandle {
     }
 
     function authenticate(path: string, body: Record<string, unknown>, rejected: string): Promise<SignInResult> {
-        return fetch(path, {
+        return fetch(root + path, {
             method: 'POST', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
-            headers: { Authorization: clientHeader(client, version), 'Content-Type': 'application/json', Accept: 'application/json' },
+            headers: { Authorization: clientHeader(client, version, device), 'Content-Type': 'application/json', Accept: 'application/json' },
             body: JSON.stringify(body)
         }).catch(function () {
             throw new Error(stolonText('Stolon.ServerUnreachable'));
@@ -351,7 +360,7 @@ export function createSignIn(options: SignInOptions): ScreenHandle {
         if (busy) return;
         error.textContent = '';
         setBusy(true);
-        fetch('QuickConnect/Initiate', { method: 'POST', credentials: 'omit', cache: 'no-store', headers: { Authorization: clientHeader(client, version), Accept: 'application/json' } })
+        fetch(root + 'QuickConnect/Initiate', { method: 'POST', credentials: 'omit', cache: 'no-store', headers: { Authorization: clientHeader(client, version, device), Accept: 'application/json' } })
             .catch(function () { throw new Error(stolonText('Stolon.ServerUnreachable')); })
             .then(function (r) {
                 if (!r.ok) throw new Error(stolonText('QuickConnectNotActive'));
@@ -369,7 +378,7 @@ export function createSignIn(options: SignInOptions): ScreenHandle {
                 function poll(): void {
                     if (quickSession !== session) return;
                     if (Date.now() > session.expires) { failed(stolonText('Stolon.QuickConnectExpired')); return; }
-                    fetch('QuickConnect/Connect?secret=' + encodeURIComponent(session.secret), { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', headers: { Accept: 'application/json' } })
+                    fetch(root + 'QuickConnect/Connect?secret=' + encodeURIComponent(session.secret), { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', headers: { Accept: 'application/json' } })
                         .then(function (r) {
                             if (r.status === 400 || r.status === 401 || r.status === 403 || r.status === 404) return { expired: true };
                             return r.ok ? r.json() : null;
@@ -399,10 +408,10 @@ export function createSignIn(options: SignInOptions): ScreenHandle {
     });
 
     // Quick Connect shows only when the server has it on, and the disclaimer only when the server has one. Both are text.
-    fetch('QuickConnect/Enabled', { credentials: 'omit', cache: 'no-store', headers: { Accept: 'application/json' } })
+    fetch(root + 'QuickConnect/Enabled', { credentials: 'omit', cache: 'no-store', headers: { Accept: 'application/json' } })
         .then(function (r) { return r.ok ? r.json() : false; })
         .then(function (on) { if (on === true && !destroyed) quick.hidden = false; }, function () { /* left hidden */ });
-    fetch('Branding/Configuration', { credentials: 'omit', cache: 'no-store', headers: { Accept: 'application/json' } })
+    fetch(root + 'Branding/Configuration', { credentials: 'omit', cache: 'no-store', headers: { Accept: 'application/json' } })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (branding: { LoginDisclaimer?: unknown } | null) {
             if (destroyed || !branding || typeof branding.LoginDisclaimer !== 'string' || !branding.LoginDisclaimer.trim()) return;
@@ -411,12 +420,12 @@ export function createSignIn(options: SignInOptions): ScreenHandle {
         }, function () { /* no disclaimer */ });
 
     return {
-        element: root,
+        element: screen,
         destroy: function () {
             destroyed = true;
             stopQuickConnect();
             password.input.value = '';
-            if (root.parentNode) root.parentNode.removeChild(root);
+            if (screen.parentNode) screen.parentNode.removeChild(screen);
         }
     };
 }

@@ -21,6 +21,9 @@ export interface UserPageOptions {
     translations?: string;
     notFoundMessage?: string;
     signInMessage?: string;
+    signInTitle?: string;
+    signInIcon?: string;
+    signInColor?: string;
     deniedMessage?: string;
     notSelectedMessage?: string;
     unreachableMessage?: string;
@@ -141,7 +144,10 @@ function showGate(state: UserPageMessageState, message: string, linkText: string
  *
  * @param options {
  *   translations       : address of the plugin's translations relative to the server root, such as MyPlugin/Translations [optional]
- *   signInMessage      : the sentence on the sign in screen for a viewer who is not signed in (default 'Sign in to Jellyfin to open this page.')
+ *   signInMessage      : the sentence on the sign in screen for a viewer who is not signed in (default 'Sign in to Jellyfin to open this page.', or none with a signInTitle)
+ *   signInTitle        : the sign in screen's heading, such as the page's name (default 'Sign in to' the server's name)
+ *   signInIcon         : the address of the icon over it (default the server's logo)
+ *   signInColor        : the color of its Sign in button, as a hex code (default the accent color)
  *   notFoundMessage    : the sentence on the not found screen (default 'This is not the page you are looking for.')
  *   deniedMessage      : the sentence for a viewer who is not an administrator (default 'Only administrators can open this page.')
  *   notSelectedMessage : the sentence for a viewer a selected users page does not list (default 'This page is for selected people. Ask your server's administrator for access.')
@@ -187,7 +193,11 @@ export function startUserPage(options?: UserPageOptions): Promise<UserPageSessio
                             var screen = createSignIn({
                                 serverId: serverId as string,
                                 serverName: info && typeof (info as { ServerName?: unknown }).ServerName === 'string' ? (info as { ServerName: string }).ServerName : null,
-                                message: hadSignIn ? stolonText('Stolon.SignInExpired') : opts.signInMessage || stolonText('Stolon.SignInToOpen'),
+                                title: opts.signInTitle,
+                                icon: opts.signInIcon,
+                                color: opts.signInColor,
+                                // A page that names itself in the heading needs no sentence saying what the sign in is for.
+                                message: hadSignIn ? stolonText('Stolon.SignInExpired') : opts.signInMessage || (opts.signInTitle ? undefined : stolonText('Stolon.SignInToOpen')),
                                 onSignedIn: function (result) {
                                     screen.destroy();
                                     tokens.push(result.AccessToken);

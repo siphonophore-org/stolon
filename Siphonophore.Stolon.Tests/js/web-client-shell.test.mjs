@@ -272,12 +272,11 @@ test('a signed out viewer of a user page gets the sign in card and no bar entrie
     await new Promise(function (resolve) { setTimeout(resolve, 0); });
     await new Promise(function (resolve) { setTimeout(resolve, 0); });
     assert.equal(parts.gate.hidden, false);
-    // In the web client frame the sign in screen wears the web client's own login classes.
+    // The sign in screen keeps its own look in the web client frame.
     var screen = parts.gate.querySelector('.stolon-sign-in');
-    assert.ok(screen.querySelector('form.manualLoginForm'));
-    assert.ok(screen.querySelector('.inputContainer input.emby-input#stolonSignInUser'));
-    assert.ok(screen.querySelector('button.raised.button-submit.block.emby-button'));
-    assert.equal(screen.querySelector('.stolon-user-page-field'), null);
+    assert.ok(screen.querySelector('.stolon-sign-in-field input#stolonSignInUser'));
+    assert.ok(screen.querySelector('button.stolon-button.stolon-primary'));
+    assert.equal(screen.querySelector('.emby-button'), null);
     // The logo is the web client's own element, so its theme and the server's custom CSS draw it.
     assert.ok(screen.querySelector('div.pageTitleWithLogo.pageTitleWithDefaultLogo.stolon-screen-logo'));
     assert.equal(parts.avatar.hidden, true);

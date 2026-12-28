@@ -43,20 +43,72 @@ div.stolon-screen-logo { width: calc(var(--stolon-size-large) * 8); background-p
 /* The countdown under a not found screen's button, centered as the sentence over it is */
 /* Example: <div class="stolon-screen-body"><a class="stolon-screen-button">Home</a><p class="stolon-screen-text stolon-returning">Going back to Jellyfin in 5 seconds.</p></div> */
 .stolon-screen-body > .stolon-returning { text-align: center; font-variant-numeric: tabular-nums; }
-.stolon-sign-in-form {
-    display: flex;
-    flex-direction: column;
-    gap: var(--stolon-gap-narrow);
-}
 .stolon-sign-in-form[hidden],
 .stolon-sign-in-quick-connect[hidden] { display: none; }
 /* A screen's button keeps its look as a link, and hides as a button does, over the button's own display */
 .stolon-screen-button { text-decoration: none; }
 .stolon-screen .stolon-screen-button[hidden] { display: none !important; }
 
+/* The sign in screen: the page's icon and name over the form, from the left, in the middle of the page. Its button takes the page's own color, set as --stolon-custom, or the accent */
+/* Example: <section class="stolon-screen stolon-sign-in"><img class="stolon-screen-logo" src="myplugin/icon-180.png" alt=""><h1 class="stolon-screen-title">Movie Night</h1><div class="stolon-screen-body"></div></section> */
+.stolon-sign-in {
+    --stolon-sign-in-control: calc(var(--stolon-size-large) * 1.1);
+    --stolon-sign-in-gap: calc(var(--stolon-gap-wide) * 2 / 3);
+    justify-content: center;
+    gap: var(--stolon-sign-in-gap);
+    max-width: calc(var(--stolon-size-large) * 9);
+    min-height: 70vh;
+    font-size: var(--stolon-font-large);
+    text-align: left;
+}
+.stolon-sign-in .stolon-screen-logo {
+    align-self: flex-start;
+    height: calc(var(--stolon-size-large) * 2);
+    margin: 0;
+    border-radius: calc(var(--stolon-radius-large) * 2);
+}
+.stolon-sign-in div.stolon-screen-logo { border-radius: 0; background-position: left center; }
+.stolon-sign-in .stolon-screen-title { font-size: calc(var(--stolon-font-large) * 1.5); line-height: 1.4; font-weight: 700; }
+.stolon-sign-in .stolon-screen-text { color: var(--stolon-text-muted); }
+.stolon-sign-in .stolon-screen-body { gap: var(--stolon-sign-in-gap); margin: 0; }
+.stolon-sign-in-form { display: flex; flex-direction: column; gap: var(--stolon-sign-in-gap); margin: 0; }
+.stolon-sign-in .stolon-screen-button {
+    width: 100%;
+    height: var(--stolon-sign-in-control) !important;
+    margin: 0;
+    border-radius: var(--stolon-radius-large);
+    font-family: inherit;
+    font-weight: 600;
+}
+
+/* A field of the sign in screen, its label over a filled box */
+/* Example: <div class="stolon-sign-in-field"><label for="user">User</label><input id="user" type="text"></div> */
+.stolon-sign-in-field { display: flex; flex-direction: column; gap: calc(var(--stolon-gap-narrow) / 2); min-width: 0; }
+.stolon-sign-in-field > input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: var(--stolon-sign-in-control);
+    margin: 0;
+    padding: 0 var(--stolon-pad-medium);
+    background: var(--stolon-wash);
+    color: inherit;
+    border: 1px solid transparent;
+    border-radius: var(--stolon-radius-large);
+    font: inherit;
+}
+.stolon-sign-in-field > input:focus { outline: none; border-color: var(--stolon-custom, var(--stolon-accent)); }
+.stolon-sign-in-field > input:disabled { opacity: 0.5; }
+
 /* Remember me under the password, its box and text on one line */
-/* Example: <div class="stolon-sign-in-remember"><label><input type="checkbox" checked><span>Remember me</span></label></div> */
-.stolon-sign-in-remember label { display: inline-flex; align-items: center; gap: var(--stolon-gap-narrow); cursor: pointer; }
+/* Example: <label class="stolon-sign-in-remember"><input type="checkbox" checked><span>Remember me</span></label> */
+.stolon-sign-in-remember { display: inline-flex; align-items: center; align-self: flex-start; gap: var(--stolon-gap-narrow); cursor: pointer; }
+.stolon-sign-in-remember > input {
+    width: var(--stolon-icon-large);
+    height: var(--stolon-icon-large);
+    margin: 0;
+    accent-color: var(--stolon-custom, var(--stolon-accent));
+}
 
 /* A warning before signing in, such as on a connection that is not secure, and a sign in error, both in their status colors */
 /* Example: <p class="stolon-screen-warning" role="note">This connection is not secure.</p><div class="stolon-screen-error" role="alert">Invalid username or password.</div> */
@@ -66,7 +118,7 @@ div.stolon-screen-logo { width: calc(var(--stolon-size-large) * 8); background-p
 
 /* Quick Connect: the code to enter on a signed in device, large and spaced so it reads at a glance */
 /* Example: <div class="stolon-sign-in-quick-connect" role="status"><p class="stolon-screen-text">Enter this code.</p><p class="stolon-sign-in-code">482 913</p></div> */
-.stolon-sign-in-quick-connect { display: flex; flex-direction: column; gap: var(--stolon-gap-narrow); text-align: center; }
+.stolon-sign-in-quick-connect { display: flex; flex-direction: column; gap: var(--stolon-sign-in-gap); }
 .stolon-sign-in-code {
     margin: 0;
     font-family: var(--stolon-mono);
@@ -76,8 +128,7 @@ div.stolon-screen-logo { width: calc(var(--stolon-size-large) * 8); background-p
     font-variant-numeric: tabular-nums;
 }
 
-/* Forgot password and the server's login disclaimer, under the form */
-/* Example: <div class="stolon-sign-in-after"><a class="stolon-screen-button" href="web/#/forgotpassword">Forgot password</a><p class="stolon-sign-in-disclaimer">Authorized use only.</p></div> */
-.stolon-sign-in-after { display: flex; flex-direction: column; gap: var(--stolon-gap-narrow); }
+/* The server's login disclaimer, under the form */
+/* Example: <p class="stolon-sign-in-disclaimer">Authorized use only.</p> */
 .stolon-sign-in-disclaimer { margin: 0; color: var(--stolon-text-muted); white-space: pre-line; overflow-wrap: anywhere; }
 .stolon-sign-in-disclaimer[hidden] { display: none; }
